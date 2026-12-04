@@ -1,0 +1,102 @@
+# Decisions
+
+Every significant technical decision, with a short reason. Newest decisions are appended at the bottom. Each entry keeps its number so other documents can refer to it.
+
+## D-001 Name, license, visibility
+- Name: **Harbot**. Repository: `2Hasan/harbot`, public.
+- License: MIT, copyright holder "Harbot contributors".
+- Reason: the owner wants the project open source. The license is the common permissive default.
+
+## D-002 PHP 8.5
+- Reason: 8.5 is the newest PHP that Laravel 13 officially supports (Laravel's table lists 8.3 to 8.5). PHP 8.6 was released on 19 November 2026, but Laravel 13's table does not list it yet. Move to 8.6 when Laravel adds it.
+
+## D-003 Laravel 13 and the core packages
+- `laravel/framework` 13.45.0, `filament/filament` 5.12.4, `nutgram/laravel` 2.0.0 (with `nutgram/nutgram` 5.0.3), `laravel/horizon` 5.52.0, `spatie/laravel-backup` 10.5.1, `composer/semver` 3.6.0, `dragonmantank/cron-expression` 3.6.1, `openspout/openspout` 5.15.4.
+- Dev: `pestphp/pest` 5.3.7, `pestphp/pest-plugin-laravel` 5.0.1, `larastan/larastan` 3.15.0, `laravel/pint` 1.32.3, `laravel/sail` 1.71.0.
+- Reason: latest stable versions from Packagist at decision time. Every one accepts PHP 8.5.
+
+## D-004 PostgreSQL 19
+- Reason: DDL statements run inside a transaction in PostgreSQL, so a failed plugin migration rolls back cleanly (§4). JSON columns suit settings and payloads. A GIN index on normalized text serves full-text search (§9). If PostgreSQL 19 is not yet available as an official image when Sail is set up, use PostgreSQL 18 and record that here.
+
+## D-005 Plugin trust model
+- Plugins run inside the application process with its full privileges.
+- Reason: the owner is the only uploader and trusts every plugin. The rule "plugins do not query system tables" is a documented convention (`docs/plugins.md`). The table-prefix rule is enforced in code (D-011).
+
+## D-006 Plugin verification in a separate process
+- `plugin:verify` runs through Symfony Process with the same PHP binary.
+- Reason: a syntax error or a class redeclaration must not crash a panel request. A fresh process loads the new version of a class that is already loaded elsewhere.
+
+## D-007 Restarting workers after plugin changes
+- After any install, update, or uninstall, run `horizon:terminate`.
+- Reason: PHP never unloads classes. A reset of OPcache in the web process only clears FPM's cache. Workers keep the old code until they restart.
+
+## D-008 Per-chat ordering
+- Each chat has a Redis sorted set keyed by `update_id`, and a per-chat lock held by one worker at a time.
+- The worker re-checks for new items after releasing the lock, so no update is lost in the gap.
+- Reason: Telegram does not guarantee order when it retries. Different chats still run in parallel.
+
+## D-009 Plugin registrar
+- Plugins receive `PluginNutgram`, a subclass of `Nutgram`, instead of the raw instance.
+- It enforces that commands belong to the plugin's declared list and that callback data starts with the plugin slug.
+- Reason: §4 requires enforcement, and a raw instance would let a plugin bypass it. Whether Nutgram 2 allows these methods to be overridden is checked at the start of phase 3.
+
+## D-010 Reserved names
+- Reserved slugs: `src` (tracking prefix, §9). Reserved commands: `start`, `help`.
+- Reason: a plugin named `src` would produce start payloads that clash with the tracking prefix `src_`.
+
+## D-011 Table prefix enforcement
+- Plugin migrations go through `PluginMigrator`, which compares the table list before and after each run. An unprefixed table rolls the plugin's migrations back and marks it `broken`.
+- Reason: §4 requires the check. Wrapping the migration in a transaction (D-004) makes the rollback clean.
+
+## D-012 Free-text routing
+- Active conversations first. Then plugins with free text enabled, in the priority set per bot. `FreeTextHandler::handle(): bool` returns `true` to stop the chain.
+- An exception counts as handled, so one message is never answered twice.
+- Reason: the spec asks for a stopping rule. Treating an exception as handled avoids a second reply from a lower-priority plugin.
+
+## D-013 Active conversations
+- A plugin starts a conversation only through `PluginContext`, which records its owner.
+- One active conversation per user per bot. Starting a new one replaces the old one.
+- Reason: free-text routing needs to know which plugin owns the conversation.
+
+## D-014 Bot mark
+- Generated from `telegram_id`, not from `username`.
+- Reason: a username can change in BotFather. The telegram id never changes, so the mark stays stable.
+
+## D-015 Panel path and Horizon
+- The panel path comes from `.env`. Horizon sits under the same prefix, as `/{panel}/horizon`.
+- Reason: the spec makes the panel path configurable, and Horizon should move with it.
+
+## D-016 Outgoing message capture
+- A middleware on the Guzzle handler stack records every `send*` and `edit*` call, with the source taken from a context stack and tokens redacted.
+- Simulation mode (§9) uses the same interception point and returns fake responses.
+- Reason: one choke point covers plugins, broadcasts, scheduled tasks, the panel, and the simulator. Whether Nutgram 5 uses Guzzle is checked in the first spike of phase 2.
+
+## D-017 Admin two-factor authentication
+- Filament 5's built-in TOTP and recovery codes, not an external package.
+- Filament 5.12.4 is used. It is above 5.6.5, which fixes the recovery-code race condition in GHSA/CVE-2026-48505 (affected 5.0.0 to 5.6.4). The fix is confirmed against the GitHub advisory during phase 1.
+- Reason: fewer dependencies, and the framework maintains it.
+
+## D-018 Scheduled plugin tasks
+- The Laravel scheduler runs a dispatcher every minute. It evaluates each task's cron expression with `dragonmantank/cron-expression` in the bot's time zone, and takes a lock per (bot, plugin, task).
+- Reason: tasks are configured per bot and per time zone, which the system scheduler alone does not support.
+
+## D-019 Exports
+- `openspout/openspout` for CSV and XLSX.
+- Reason: a lighter dependency than `maatwebsite/excel`, which needs PhpSpreadsheet for the same output. CSV files are UTF-8 with a BOM so Excel shows Arabic correctly.
+
+## D-020 Fonts and design tokens
+- Noto Kufi Arabic for titles and Noto Sans Arabic for body text, both self-hosted under the OFL license. A monospace face is used only for code-like values.
+- Design tokens are defined once as CSS variables and used through the Filament theme.
+- Reason: §12 sets this direction. The fonts are free, open, and cover Arabic.
+
+## D-021 Language of code and interface
+- Code identifiers and comments in English. Interface text only in `lang/ar`.
+- Reason: the owner's decision in §0. Keeps the code readable for contributors of an open-source project.
+
+## D-022 Line endings
+- `.gitattributes` sets `* text=auto eol=lf`.
+- Reason: on Windows, git otherwise warns about converting line endings on every commit.
+
+## D-023 Local development
+- All application runtime runs in Laravel Sail on Docker. Local PHP is used only for Composer operations.
+- Reason: §2 requires Sail. It also keeps the extensions the app needs (such as `pdo_pgsql`) inside the container, not in the host PHP install.
