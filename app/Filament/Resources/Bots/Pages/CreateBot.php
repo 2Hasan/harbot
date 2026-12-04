@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Filament\Resources\Bots\Pages;
+
+use App\Bots\BotException;
+use App\Bots\BotManager;
+use App\Filament\Resources\Bots\BotResource;
+use App\Models\Bot;
+use App\Telegram\TelegramApiException;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
+
+class CreateBot extends CreateRecord
+{
+    protected static string $resource = BotResource::class;
+
+    /**
+     * Adds the bot through the bot manager, which asks Telegram who the bot is (§3).
+     */
+    protected function handleRecordCreation(array $data): Model
+    {
+        try {
+            $token = $data['token'] ?? '';
+
+            return app(BotManager::class)->add(is_string($token) ? $token : '');
+        } catch (BotException $e) {
+            if ($e->trashedBot !== null) {
+                $this->offerRestore($e->trashedBot);
+            }
+
+            throw ValidationException::withMessages(['data.token' => $e->getMessage()]);
+        } catch (TelegramApiException $e) {
+            throw ValidationException::withMessages(['data.token' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * A bot that was deleted earlier comes back with its data, which is what the owner usually wants (§3).
+     */
+    private function offerRestore(Bot $bot): void
+    {
+        Notification::make()
+            ->warning()
+            ->title(__('bots.errors.in_trash'))
+            ->actions([
+                Action::make('restore')
+                    ->label(__('bots.actions.restore'))
+                    ->button()
+                    ->action(function () use ($bot): void {
+                        app(BotManager::class)->restore($bot);
+
+                        Notification::make()->success()->title(__('bots.notifications.restored'))->send();
+                    }),
+            ])
+            ->persistent()
+            ->send();
+    }
+}

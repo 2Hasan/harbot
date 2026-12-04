@@ -2,6 +2,7 @@
 # No baseline: every finding is fixed, never ignored.
 includes:
     - vendor/larastan/larastan/extension.neon
+    - vendor/pestphp/pest-plugin-phpstan/extension.neon
 
 parameters:
     level: 9

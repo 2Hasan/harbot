@@ -19,8 +19,8 @@ it('encrypts secret values at rest and never audits them in clear text', functio
     expect($raw)->not->toContain('live-secret-value')
         ->and(app(AppSettings::class)->get('sms.api_key'))->toBe('live-secret-value');
 
-    $audit = AuditLog::query()->where('action', 'settings.changed')->latest('id')->first();
+    $audit = AuditLog::query()->where('action', 'settings.changed')->latest('id')->firstOrFail();
 
     expect(json_encode($audit->changes))->not->toContain('live-secret-value')
-        ->and($audit->changes['key'])->toBe('sms.api_key');
+        ->and($audit->changes)->toMatchArray(['key' => 'sms.api_key']);
 });

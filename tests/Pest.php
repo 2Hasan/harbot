@@ -1,6 +1,9 @@
 <?php
 
+use App\Enums\BotStatus;
+use App\Models\Bot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /*
@@ -45,7 +48,22 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * A stored bot with valid, made-up credentials. Nothing here talks to Telegram.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function makeBot(array $attributes = []): Bot
 {
-    // ..
+    $telegramId = random_int(1_000_000, 9_999_999_999);
+
+    return Bot::query()->create(array_merge([
+        'telegram_id' => $telegramId,
+        'username' => 'harbot_test_'.strtolower(Str::random(8)),
+        'name' => 'Test bot',
+        'token' => $telegramId.':'.Str::random(35),
+        'webhook_secret' => Str::random(48),
+        'status' => BotStatus::Active,
+        'time_zone' => 'Asia/Bahrain',
+    ], $attributes));
 }

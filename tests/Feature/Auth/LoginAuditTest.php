@@ -9,10 +9,9 @@ it('records a login with the owner as the target', function () {
 
     Auth::login($user);
 
-    $entry = AuditLog::query()->where('action', 'login')->latest('id')->first();
+    $entry = AuditLog::query()->where('action', 'login')->latest('id')->firstOrFail();
 
-    expect($entry)->not->toBeNull()
-        ->and($entry->target_id)->toBe((string) $user->getKey());
+    expect($entry->target_id)->toEqual($user->getKey());
 });
 
 it('records a failed login without a target', function () {
@@ -20,8 +19,7 @@ it('records a failed login without a target', function () {
 
     Auth::attempt(['email' => 'owner@example.test', 'password' => 'wrong-password']);
 
-    $entry = AuditLog::query()->where('action', 'login_failed')->latest('id')->first();
+    $entry = AuditLog::query()->where('action', 'login_failed')->latest('id')->firstOrFail();
 
-    expect($entry)->not->toBeNull()
-        ->and($entry->target_id)->toBeNull();
+    expect($entry->target_id)->toBeNull();
 });

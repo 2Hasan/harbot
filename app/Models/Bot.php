@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Models;
+
+use App\Design\BotMark;
+use App\Enums\BotStatus;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+/**
+ * One Telegram bot. The token and the webhook secret are encrypted at rest (§3, §11).
+ *
+ * @property int $id
+ * @property string $uuid
+ * @property int $telegram_id
+ * @property string|null $username
+ * @property string $name
+ * @property string $token
+ * @property string $webhook_secret
+ * @property string|null $photo_path
+ * @property BotStatus $status
+ * @property string $time_zone
+ */
+class Bot extends Model
+{
+    use SoftDeletes;
+
+    /** @var list<string> */
+    protected $fillable = [
+        'uuid',
+        'telegram_id',
+        'username',
+        'name',
+        'token',
+        'webhook_secret',
+        'photo_path',
+        'status',
+        'time_zone',
+        'webhook_pending_updates',
+        'webhook_last_error',
+        'webhook_last_error_at',
+        'webhook_checked_at',
+    ];
+
+    /** @var list<string> */
+    protected $hidden = [
+        'token',
+        'webhook_secret',
+    ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Bot $bot): void {
+            $bot->uuid ??= (string) Str::uuid();
+        });
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'token' => 'encrypted',
+            'webhook_secret' => 'encrypted',
+            'status' => BotStatus::class,
+            'telegram_id' => 'integer',
+            'webhook_pending_updates' => 'integer',
+            'webhook_last_error_at' => 'datetime',
+            'webhook_checked_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * A bot receives updates only when it is active and not deleted.
+     */
+    public function isActive(): bool
+    {
+        return $this->status === BotStatus::Active && ! $this->trashed();
+    }
+
+    /**
+     * The token as shown in the panel: the bot id and the last four characters (§3).
+     */
+    public function maskedToken(): string
+    {
+        return Str::before($this->token, ':').':••••••'.Str::substr($this->token, -4);
+    }
+
+    /**
+     * The profile photo when the bot has one, otherwise its generated mark (§3, §12).
+     */
+    public function photoUrl(): string
+    {
+        return $this->photo_path !== null
+            ? Storage::disk('public')->url($this->photo_path)
+            : BotMark::dataUri($this->telegram_id);
+    }
+
+    /**
+     * The public webhook address for this bot (§3). Telegram requires HTTPS here.
+     */
+    public function webhookUrl(): string
+    {
+        return route('telegram.webhook', ['uuid' => $this->uuid]);
+    }
+}

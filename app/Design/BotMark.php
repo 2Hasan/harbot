@@ -53,4 +53,12 @@ class BotMark
             implode('', $rects),
         );
     }
+
+    /**
+     * The mark as an image source, for an <img> tag or a table cell. Used when a bot has no profile photo.
+     */
+    public static function dataUri(int $telegramId): string
+    {
+        return 'data:image/svg+xml;base64,'.base64_encode(self::svg($telegramId));
+    }
 }

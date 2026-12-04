@@ -156,3 +156,43 @@ Every significant technical decision, with a short reason. Newest decisions are 
 ## D-034 Local runtime on Windows
 - The Sail shell script (`./vendor/bin/sail`) refuses Git Bash (MINGW64), and Sail supports Windows only through WSL 2. The stack therefore runs with `docker compose` directly, from the Sail-generated `compose.yaml`.
 - Reason: Docker Desktop must have virtualization enabled in BIOS, or its engine cannot start.
+
+## D-035 Nutgram 5 uses Guzzle (spike result for D-016)
+- Checked in `vendor/nutgram/nutgram/src/Nutgram.php`: every Telegram call goes through a `GuzzleHttp\Client`, and `Configuration::clientOptions` passes Guzzle options through. The outgoing capture hook (D-016) can therefore attach a handler-stack middleware. It is built in phase 6, with message capture.
+- Reason: the spike was required before phase 2. The answer is yes, so D-016 stands.
+
+## D-036 Bot lifecycle and statuses
+- `status` is `active` or `paused` (`BotStatus`). Deleting is a soft delete, and `Bot::isActive()` requires the bot not to be trashed. New bots start paused. Nothing is sent to Telegram until the bot is activated.
+- Activation sets the commands first, then the webhook, and only then the status. A failure never leaves a webhook pointing at a bot still marked paused.
+- Deleting removes the webhook on a best-effort basis. If Telegram refuses, the bot is still soft-deleted and the panel says so. A deleted bot ignores updates anyway.
+- Reason: §3 leaves the failure cases open. This order keeps the stored state and Telegram's state consistent in the common failure.
+
+## D-037 Webhook intake and duplicate updates
+- `POST /telegram/{uuid}` opts out of CSRF, because Telegram cannot send a token. The secret header is compared with `hash_equals`. The controller answers 200 after queueing the update.
+- Duplicates are filtered with `Cache::add('telegram:seen:{bot}:{update_id}')` for 48 hours. `Cache::add` is atomic on the Redis cache store, so two copies cannot both pass.
+- Reason: §3 asks for an atomic check. The cache is simpler than a table and needs no cleanup job.
+
+## D-038 Update pipeline as Nutgram middleware
+- The pipeline stages are listed in `BotRuntime::PIPELINE`, and each is registered as Nutgram middleware. Stage 1 drops edited messages. The built-in handlers run after the pipeline.
+- Caveat: Nutgram's `middleware()` prepends each entry (`array_unshift`). When more stages are added, check the order in a test, or register them in reverse.
+- Reason: §3 requires one ordered pipeline. Nutgram's middleware is the existing mechanism.
+
+## D-039 Ordered processing of a chat's updates
+- This implements D-008. Each (bot, chat) has a Redis sorted set of raw update JSON, scored by `update_id`, and a Cache lock with a 150-second lease.
+- The job takes the lock, drains the set in order, and releases the lock. It then re-dispatches itself if updates arrived meanwhile. A failing update is reported with the token removed and dropped, so it cannot block its chat.
+- The job timeout is 55 seconds, below Horizon's 60-second worker timeout, and the lease is longer than the timeout. The `updates` queue is first in Horizon's default supervisor.
+- A paused or deleted bot's waiting updates are discarded.
+- Reason: §3 requires ordering per chat and parallelism across chats.
+
+## D-040 Keeping the token out of errors and logs
+- Guzzle's exception messages contain the request URL, and the URL contains the token. `TelegramApi` never rethrows the original exception. It throws `TelegramApiException` with a message from `lang/ar/telegram.php`.
+- The job reports failures through `Redact::report`, which replaces the token with `••••`. The profile photo download logs only the bot id.
+- Reason: §11 forbids logging tokens.
+
+## D-041 Pest plugin for PHPStan
+- `pestphp/pest-plugin-phpstan` is a dev dependency. Without it, Larastan at level 9 cannot see Pest's test methods (`get`, `actingAs`, `artisan`), and the phase 1 test files fail the analysis.
+- Reason: D-032 requires Larastan to pass on the test folder too. The plugin is Pest's own, so no suppression is needed.
+
+## D-042 Telegram calls in tests are answered offline
+- `Tests\Support\FakeTelegram` installs a Guzzle mock handler through `telegram.client_options.handler`. The real Nutgram client runs on top of it, so request shapes are tested as they are sent. No test reaches Telegram.
+- Reason: tests must not depend on the network or on a real bot token.
