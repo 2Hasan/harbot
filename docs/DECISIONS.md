@@ -11,9 +11,9 @@ Every significant technical decision, with a short reason. Newest decisions are 
 - Reason: 8.5 is the newest PHP that Laravel 13 officially supports (Laravel's table lists 8.3 to 8.5). PHP 8.6 was released on 19 November 2026, but Laravel 13's table does not list it yet. Move to 8.6 when Laravel adds it.
 
 ## D-003 Laravel 13 and the core packages
-- `laravel/framework` 13.45.0, `filament/filament` 5.12.4, `nutgram/laravel` 2.0.0 (with `nutgram/nutgram` 5.0.3), `laravel/horizon` 5.52.0, `spatie/laravel-backup` 10.5.1, `composer/semver` 3.6.0, `dragonmantank/cron-expression` 3.6.1, `openspout/openspout` 5.15.4.
+- `laravel/framework` 13.45.0, `filament/filament` 5.12.x (see D-024), `nutgram/laravel` 2.0.0 (with `nutgram/nutgram` 5.0.3), `laravel/horizon` 5.52.0, `spatie/laravel-backup` 10.5.1, `composer/semver` 3.6.0, `dragonmantank/cron-expression` 3.6.1, `openspout/openspout` 5.15.4.
 - Dev: `pestphp/pest` 5.3.7, `pestphp/pest-plugin-laravel` 5.0.1, `larastan/larastan` 3.15.0, `laravel/pint` 1.32.3, `laravel/sail` 1.71.0.
-- Reason: latest stable versions from Packagist at decision time. Every one accepts PHP 8.5.
+- Reason: latest stable versions from Packagist at decision time. Every one accepts PHP 8.5, except the Filament line (see D-024).
 
 ## D-004 PostgreSQL 19
 - Reason: DDL statements run inside a transaction in PostgreSQL, so a failed plugin migration rolls back cleanly (§4). JSON columns suit settings and payloads. A GIN index on normalized text serves full-text search (§9). If PostgreSQL 19 is not yet available as an official image when Sail is set up, use PostgreSQL 18 and record that here.
@@ -100,3 +100,11 @@ Every significant technical decision, with a short reason. Newest decisions are 
 ## D-023 Local development
 - All application runtime runs in Laravel Sail on Docker. Local PHP is used only for Composer operations.
 - Reason: §2 requires Sail. It also keeps the extensions the app needs (such as `pdo_pgsql`) inside the container, not in the host PHP install.
+- Host-only exception: Composer on Windows ignores `ext-intl`, `ext-pcntl`, and `ext-posix`. These are Linux or container extensions and exist in the Sail image.
+
+## D-024 Filament 5 and openspout (decision pending)
+- Status: **pending owner decision.**
+- Every Filament 5 release tested (5.9 to 5.12.4) requires `filament/actions` → `openspout/openspout ^4.23`. openspout 4.23 declares `php ~8.1 || ~8.2 || ~8.3` only, so Composer cannot install it on PHP 8.4 or 8.5. Nutgram 2, Pest 5, and spatie/laravel-backup 10 require PHP 8.4 or newer, so no single PHP version satisfies all of them as published.
+- Option A: keep PHP 8.5 and the latest packages. Add a custom Composer repository that relaxes openspout 4.23's PHP constraint. Reversible once Filament drops openspout 4.
+- Option B: use PHP 8.3, the minimum in §2. Pin the last releases of Nutgram, Pest, and spatie/laravel-backup that support PHP 8.3.
+- Reason: this blocks installing the runtime packages, and it changes D-002, D-003, and D-019. It needs the owner's choice.

@@ -24,3 +24,15 @@ Thumbs.db
 .vscode
 .fleet
 .claude/settings.local.json
+*.log
+.phpactor.json
+/.fleet
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+/auth.json
+/storage/pail
+Homestead.json
+Homestead.yaml
