@@ -17,6 +17,19 @@
     --font-sans: 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Noto Kufi Arabic', 'Noto Sans Arabic', sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+    /* Mineral neutrals. Filament's components read these, so the whole panel takes this palette. */
+    --color-gray-50: #f8faf7;
+    --color-gray-100: #edf0ec;
+    --color-gray-200: #e2e8e3;
+    --color-gray-300: #cdd5cf;
+    --color-gray-400: #9aa8a4;
+    --color-gray-500: #5b6b68;
+    --color-gray-600: #46554f;
+    --color-gray-700: #2c3a38;
+    --color-gray-800: #1f2c2a;
+    --color-gray-900: #1b2726;
+    --color-gray-950: #141e1d;
 }
 
 :root {
@@ -57,4 +70,57 @@ h1, h2, h3 {
 
 code, kbd, pre, .font-mono {
     font-family: var(--font-mono);
+}
+
+/*
+ * Identity (§12): square-Kufic structure, used with restraint.
+ * A page heading starts with one small saffron square, the same unit as the bot marks.
+ */
+.fi-header-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: var(--font-display);
+    font-weight: 700;
+}
+
+.fi-header-heading::before {
+    content: '';
+    flex: none;
+    width: 0.45em;
+    height: 0.45em;
+    background: var(--color-saffron);
+}
+
+/* Flat surfaces: a hairline border instead of shadows (§12). */
+.fi-section,
+.fi-ta,
+.fi-wi-stats-overview-stat {
+    box-shadow: none !important;
+    border: 1px solid var(--color-line);
+    border-radius: 0.375rem;
+}
+
+.fi-input-wrp,
+.fi-btn {
+    border-radius: 0.25rem;
+}
+
+/* The active page is marked in the accent color only. */
+.fi-sidebar-item-button[aria-current='page'] {
+    color: var(--color-saffron);
+}
+
+/* Numbers in tables line up in columns (§12). */
+.fi-ta-text {
+    font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
 }

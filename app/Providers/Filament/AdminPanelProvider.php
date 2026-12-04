@@ -2,7 +2,9 @@
 
 namespace App\Providers\Filament;
 
+use App\Design\BotMark;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
+use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -11,13 +13,12 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -33,6 +34,16 @@ class AdminPanelProvider extends PanelProvider
                 AppAuthentication::make()->recoverable(),
             ])
             ->viteTheme('resources/css/filament/admin/theme.css')
+            ->defaultThemeMode(ThemeMode::System)
+            ->brandName('Harbot')
+            ->brandLogo(new HtmlString(
+                '<span style="display:inline-flex;align-items:center;gap:.6rem">'
+                .'<span style="display:inline-block;width:1.75rem;height:1.75rem">'
+                .str_replace('<svg ', '<svg style="width:100%;height:100%;display:block" ', BotMark::svg(0))
+                .'</span>'
+                .'<span style="font-family:var(--font-display);font-weight:700">Harbot</span>'
+                .'</span>'
+            ))
             ->colors([
                 // The single accent, saffron (§12).
                 'primary' => Color::hex('#A8761F'),
@@ -43,10 +54,8 @@ class AdminPanelProvider extends PanelProvider
                 Dashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->widgets([
-                AccountWidget::class,
-                FilamentInfoWidget::class,
-            ])
+            // No default Filament widgets. The overview is built in phase 9 (§12, Pages).
+            ->widgets([])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
