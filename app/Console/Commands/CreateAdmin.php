@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\User;
+use Illuminate\Console\Command;
+
+class CreateAdmin extends Command
+{
+    protected $signature = 'admin:create';
+
+    protected $description = 'Create the single owner account from ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD in .env';
+
+    public function handle(): int
+    {
+        if (User::query()->exists()) {
+            $this->components->error('An owner account already exists. Nothing was changed.');
+
+            return self::FAILURE;
+        }
+
+        $email = config('admin.email');
+        $password = config('admin.password');
+
+        if (! filled($email) || ! filled($password)) {
+            $this->components->error('Set ADMIN_EMAIL and ADMIN_PASSWORD in .env first.');
+
+            return self::FAILURE;
+        }
+
+        if (mb_strlen($password) < 12) {
+            $this->components->error('ADMIN_PASSWORD must be at least 12 characters.');
+
+            return self::FAILURE;
+        }
+
+        User::query()->create([
+            'name' => config('admin.name'),
+            'email' => $email,
+            'password' => $password,
+        ]);
+
+        $this->components->info('Owner account created.');
+
+        return self::SUCCESS;
+    }
+}
