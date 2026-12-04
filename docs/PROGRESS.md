@@ -14,7 +14,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Stop after phase 1 for approval of the style page (§12 and §15).
 
 ## Known issues
-- **Blocked:** the runtime packages (Filament, and the exports library) cannot be installed on PHP 8.5 as published. An owner decision is needed, see D-024.
+- The PHP-version blocker is resolved (D-024, option A). The openspout override is documented there and has a planned revisit point.
 - Docker Desktop is installed but its service is stopped. Sail, PostgreSQL, and Redis need it. The local PHP install does not include `pdo_pgsql`, which is expected because the runtime runs in Sail (D-023).
 - To verify: PostgreSQL 19 as an official Sail image (D-004).
 - To verify: Filament 5.12.4 against the GitHub advisory for CVE-2026-48505 (D-017).

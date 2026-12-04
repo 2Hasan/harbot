@@ -10,8 +10,15 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "composer/semver": "3.6",
+        "dragonmantank/cron-expression": "3.6",
+        "filament/filament": "5.12.4",
         "laravel/framework": "^13.0",
-        "laravel/tinker": "^3.0"
+        "laravel/horizon": "5.52",
+        "laravel/tinker": "^3.0",
+        "nutgram/laravel": "2.0",
+        "openspout/openspout": "^4.23",
+        "spatie/laravel-backup": "10.5"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -88,5 +95,41 @@
         }
     },
     "minimum-stability": "dev",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "repositories": [
+        {
+            "type": "package",
+            "package": {
+                "name": "openspout/openspout",
+                "version": "4.23.0.1",
+                "description": "openspout 4.23.0 (tag v4.23.0) with the PHP constraint relaxed to allow PHP 8.4 and newer. Used only until Filament stops requiring openspout 4. See docs/DECISIONS.md D-024.",
+                "type": "library",
+                "license": "MIT",
+                "dist": {
+                    "type": "zip",
+                    "url": "https://github.com/openspout/openspout/archive/refs/tags/v4.23.0.zip",
+                    "reference": "28f6a0e45acc3377f34c26cc3866e21f0447e0c8"
+                },
+                "source": {
+                    "type": "git",
+                    "url": "https://github.com/openspout/openspout.git",
+                    "reference": "28f6a0e45acc3377f34c26cc3866e21f0447e0c8"
+                },
+                "require": {
+                    "php": ">=8.1",
+                    "ext-dom": "*",
+                    "ext-fileinfo": "*",
+                    "ext-filter": "*",
+                    "ext-libxml": "*",
+                    "ext-xmlreader": "*",
+                    "ext-zip": "*"
+                },
+                "autoload": {
+                    "psr-4": {
+                        "OpenSpout\\": "src/"
+                    }
+                }
+            }
+        }
+    ]
 }

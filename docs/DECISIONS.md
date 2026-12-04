@@ -11,9 +11,10 @@ Every significant technical decision, with a short reason. Newest decisions are 
 - Reason: 8.5 is the newest PHP that Laravel 13 officially supports (Laravel's table lists 8.3 to 8.5). PHP 8.6 was released on 19 November 2026, but Laravel 13's table does not list it yet. Move to 8.6 when Laravel adds it.
 
 ## D-003 Laravel 13 and the core packages
-- `laravel/framework` 13.45.0, `filament/filament` 5.12.x (see D-024), `nutgram/laravel` 2.0.0 (with `nutgram/nutgram` 5.0.3), `laravel/horizon` 5.52.0, `spatie/laravel-backup` 10.5.1, `composer/semver` 3.6.0, `dragonmantank/cron-expression` 3.6.1, `openspout/openspout` 5.15.4.
-- Dev: `pestphp/pest` 5.3.7, `pestphp/pest-plugin-laravel` 5.0.1, `larastan/larastan` 3.15.0, `laravel/pint` 1.32.3, `laravel/sail` 1.71.0.
-- Reason: latest stable versions from Packagist at decision time. Every one accepts PHP 8.5, except the Filament line (see D-024).
+- Locked in `composer.lock`: `laravel/framework` v13.45.0, `filament/filament` v5.12.4, `nutgram/laravel` 2.0.0 (with `nutgram/nutgram` 5.0.3), `laravel/horizon` v5.52.0, `spatie/laravel-backup` 10.5.0, `composer/semver` 3.6.0, `dragonmantank/cron-expression` v3.6.0, `openspout/openspout` 4.23.0.1 (see D-024).
+- Dev: `pestphp/pest` v5.3.0, `pestphp/pest-plugin-laravel` v5.0.0, `phpunit/phpunit` 13.3.6 (Pest 5 requires phpunit 13), `larastan/larastan` v3.15.0, `laravel/pint` v1.32.0, `laravel/sail` v1.71.0.
+- Reason: the newest stable versions that Composer resolves together for PHP 8.5. Exact versions are always the ones in `composer.lock`.
+- `composer audit` is clean with Filament 5.12.4. Filament 5.12.0 had 13 advisories, all fixed by 5.12.1 or later.
 
 ## D-004 PostgreSQL 19
 - Reason: DDL statements run inside a transaction in PostgreSQL, so a failed plugin migration rolls back cleanly (§4). JSON columns suit settings and payloads. A GIN index on normalized text serves full-text search (§9). If PostgreSQL 19 is not yet available as an official image when Sail is set up, use PostgreSQL 18 and record that here.
@@ -81,7 +82,7 @@ Every significant technical decision, with a short reason. Newest decisions are 
 - Reason: tasks are configured per bot and per time zone, which the system scheduler alone does not support.
 
 ## D-019 Exports
-- `openspout/openspout` for CSV and XLSX.
+- `openspout/openspout` 4.23.0.1 for CSV and XLSX. It is the 4.x API that Filament also uses, which is why it is 4.x and not 5.x (see D-024).
 - Reason: a lighter dependency than `maatwebsite/excel`, which needs PhpSpreadsheet for the same output. CSV files are UTF-8 with a BOM so Excel shows Arabic correctly.
 
 ## D-020 Fonts and design tokens
@@ -102,9 +103,12 @@ Every significant technical decision, with a short reason. Newest decisions are 
 - Reason: §2 requires Sail. It also keeps the extensions the app needs (such as `pdo_pgsql`) inside the container, not in the host PHP install.
 - Host-only exception: Composer on Windows ignores `ext-intl`, `ext-pcntl`, and `ext-posix`. These are Linux or container extensions and exist in the Sail image.
 
-## D-024 Filament 5 and openspout (decision pending)
-- Status: **pending owner decision.**
+## D-024 Filament 5 and openspout (decided: option A)
+- Status: **decided by the owner: option A.** The reason given: a small library may change in the future, so it is safer to stay on the latest PHP than on older packages.
 - Every Filament 5 release tested (5.9 to 5.12.4) requires `filament/actions` → `openspout/openspout ^4.23`. openspout 4.23 declares `php ~8.1 || ~8.2 || ~8.3` only, so Composer cannot install it on PHP 8.4 or 8.5. Nutgram 2, Pest 5, and spatie/laravel-backup 10 require PHP 8.4 or newer, so no single PHP version satisfies all of them as published.
 - Option A: keep PHP 8.5 and the latest packages. Add a custom Composer repository that relaxes openspout 4.23's PHP constraint. Reversible once Filament drops openspout 4.
 - Option B: use PHP 8.3, the minimum in §2. Pin the last releases of Nutgram, Pest, and spatie/laravel-backup that support PHP 8.3.
-- Reason: this blocks installing the runtime packages, and it changes D-002, D-003, and D-019. It needs the owner's choice.
+- Implementation: `composer.json` has one `repositories` entry, of type `package`. It defines `openspout/openspout` 4.23.0.1 from the upstream v4.23.0 tag (commit `28f6a0e`). The source and autoload are unchanged. Only the PHP constraint is relaxed, to `>=8.1`. The root requires `openspout/openspout ^4.23`, so Composer resolves the override over the Packagist 4.23.0.
+- Risk: openspout 4.23 does not list PHP 8.4 or 8.5, so its authors have not tested it there. The export tests in phase 9 cover CSV and XLSX output on PHP 8.5.
+- Revisit: when `filament/actions` stops requiring `openspout ^4`, remove the repository entry and the openspout pin, and use the upstream openspout 5.x.
+- Audit: `composer audit` is clean with this override in place.
