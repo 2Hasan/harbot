@@ -22,7 +22,7 @@ class CreateAdmin extends Command
         $email = config('admin.email');
         $password = config('admin.password');
 
-        if (! filled($email) || ! filled($password)) {
+        if (! is_string($email) || ! is_string($password) || $email === '' || $password === '') {
             $this->components->error('Set ADMIN_EMAIL and ADMIN_PASSWORD in .env first.');
 
             return self::FAILURE;

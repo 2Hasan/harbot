@@ -112,3 +112,47 @@ Every significant technical decision, with a short reason. Newest decisions are 
 - Risk: openspout 4.23 does not list PHP 8.4 or 8.5, so its authors have not tested it there. The export tests in phase 9 cover CSV and XLSX output on PHP 8.5.
 - Revisit: when `filament/actions` stops requiring `openspout ^4`, remove the repository entry and the openspout pin, and use the upstream openspout 5.x.
 - Audit: `composer audit` is clean with this override in place.
+
+## D-025 Owner account
+- One owner, created with `php artisan admin:create` from `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in `.env`. The command refuses to run when a user already exists, and it requires a password of at least 12 characters.
+- `User` implements `FilamentUser`, and `canAccessPanel()` returns true. Without it, Filament limits the panel to the local environment.
+- Reason: §1 and §11 ask for a single admin account created from `.env`, with no registration and no reset routes.
+
+## D-026 Horizon behind the admin login
+- Horizon lives at `{PANEL_PATH}/horizon`. `Horizon::auth()` requires a signed-in user in every environment.
+- Reason: Horizon's default lets everyone in the `local` environment in. §6 requires the same login as the panel.
+
+## D-027 Login rate limiting
+- Filament's login page already limits failed attempts (`rateLimit(5)`), and its MFA challenge has its own limiter. No extra code is added.
+- Reason: §11 asks for a rate limit on login, and the built-in one covers it. Checked in `vendor/filament/filament/src/Auth/Pages/Login.php`.
+
+## D-028 Audit log
+- `audit_logs` is append-only: `AuditLog` throws on update and delete.
+- Keys that look like secrets (`password`, `token`, `secret`, `recovery`, `private_key`, `api_key`, `apikey`) are masked before saving. The list is narrow on purpose, so an ordinary key such as `key` is never hidden.
+- Login, failed login, and logout are recorded from the start (§8).
+- Reason: §8 asks for an audit log from phase 1, and entries must never contain secrets.
+
+## D-029 Settings storage
+- `settings` holds key and JSON value pairs. Secret values are encrypted with `Crypt`, and each `set()` call writes an audit entry with the secret masked.
+- Reason: §10 requires encrypted secret settings and an audit trail for changes.
+
+## D-030 Design system in code
+- Tokens are CSS variables in `resources/css/filament/admin/theme.css`, with light and dark values. The Filament theme is registered with `viteTheme()`, and the primary color is the saffron accent `#A8761F`.
+- Fonts are `@fontsource` packages (OFL), installed through npm and bundled by Vite. Nothing is downloaded by hand.
+- Reason: §12 asks for one token set, self-hosted fonts, and a custom theme instead of Filament's default look.
+
+## D-031 Bot mark
+- Generated from SHA-256 of `telegram_id`: a 5×5 grid, mirrored left to right, with one saffron accent cell.
+- Reason: the mark stays the same for the same bot, even when its username changes (D-014).
+
+## D-032 Quality gates
+- Pint in check mode, Larastan at level 9 with no baseline, and Pest. Feature tests use the PostgreSQL `testing` database with `RefreshDatabase`.
+- Reason: §2 and §13 require all three to pass on every push.
+
+## D-033 Continuous integration
+- GitHub Actions on push and pull request. Service containers: PostgreSQL 19 and Redis. PHP 8.5 and Node 24. Steps: Composer, npm build, Pint, Larastan, Pest.
+- The service credentials exist only in the workflow file. They are not repository secrets.
+
+## D-034 Local runtime on Windows
+- The Sail shell script (`./vendor/bin/sail`) refuses Git Bash (MINGW64), and Sail supports Windows only through WSL 2. The stack therefore runs with `docker compose` directly, from the Sail-generated `compose.yaml`.
+- Reason: Docker Desktop must have virtualization enabled in BIOS, or its engine cannot start.

@@ -27,13 +27,15 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path(config('panel.path'))
+            ->path($this->panelPath())
             ->login()
             ->multiFactorAuthentication([
                 AppAuthentication::make()->recoverable(),
             ])
+            ->viteTheme('resources/css/filament/admin/theme.css')
             ->colors([
-                'primary' => Color::Amber,
+                // The single accent, saffron (§12).
+                'primary' => Color::hex('#A8761F'),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
@@ -59,5 +61,15 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ]);
+    }
+
+    /**
+     * The panel path from PANEL_PATH in .env (D-015). Falls back to "admin" if the value is not a usable string.
+     */
+    private function panelPath(): string
+    {
+        $path = config('panel.path');
+
+        return is_string($path) && $path !== '' ? $path : 'admin';
     }
 }

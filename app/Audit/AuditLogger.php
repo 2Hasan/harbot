@@ -15,16 +15,18 @@ class AuditLogger
     private const SECRET_KEY_FRAGMENTS = ['password', 'token', 'secret', 'recovery', 'private_key', 'api_key', 'apikey'];
 
     /**
-     * @param  array<string, mixed>  $changes  Before and after values, or any other details.
+     * @param  array<array-key, mixed>  $changes  Before and after values, or any other details.
      */
     public function record(string $action, ?Model $target = null, array $changes = []): AuditLog
     {
         $request = app()->runningInConsole() ? null : Request::instance();
 
+        $targetKey = $target?->getKey();
+
         return AuditLog::query()->create([
             'action' => $action,
             'target_type' => $target?->getMorphClass(),
-            'target_id' => $target?->getKey() !== null ? (string) $target->getKey() : null,
+            'target_id' => is_scalar($targetKey) ? (string) $targetKey : null,
             'changes' => $this->redact($changes),
             'ip' => $request?->ip(),
             'user_agent' => $request ? mb_substr((string) $request->userAgent(), 0, 512) : null,
@@ -32,8 +34,8 @@ class AuditLogger
     }
 
     /**
-     * @param  array<string, mixed>  $values
-     * @return array<string, mixed>
+     * @param  array<array-key, mixed>  $values
+     * @return array<array-key, mixed>
      */
     private function redact(array $values): array
     {
