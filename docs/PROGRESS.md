@@ -57,7 +57,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Plugin settings per bot, with secrets encrypted and never shown in a form. `PluginContext::setting()` reads them (D-054).
 - Bot page: the plugin table with the toggle, the settings form, and the free-text switch and priority. Plugin page: the README and the bots table with a toggle per bot (D-055, D-056).
 - Tests: 132 Pest tests pass, including 10 for assignments and 3 for the panel tables and pages. Pint passes on 158 files. Larastan level 9 reports no errors.
-- Not yet checked in a browser. The panel tests render the pages and toggle a plugin, but nothing has been clicked through by hand.
+- Browser check on 5 December 2026: the bot list, its create form, and the empty state render. The bot page, its tabs, and the plugin toggle need a bot, so they have not been clicked through.
 
 ### Phase 6: Users and conversations (approved and pushed as `1722f7e`)
 - Six tables from §10: `telegram_users`, `bot_user`, `chats`, `messages` (with a full-text index on `search_text`), `tags`, and `bot_user_tag` (D-057).
@@ -69,7 +69,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Messages are kept 90 days by default, set in the panel. `messages:prune` runs daily from the scheduler (D-062).
 - Panel: a users tab on the bot page, and a user page with the conversation, search, reply, ban and unban, and tags. Retention is set on its own page (D-063, D-064).
 - Tests: 167 Pest tests pass, including 35 for this phase. Pint passes on 198 files. Larastan level 9 reports no errors.
-- Not yet checked in a browser, and not against live Telegram. The scheduler has to run (`schedule:run` each minute, or `schedule:work`).
+- Browser check on 5 December 2026: the users tab and user page need a bot with users, so they have not been clicked through. Not checked against live Telegram. The scheduler has to run (`schedule:run` each minute, or `schedule:work`).
 
 ### Phase 7: Operations (approved and pushed as `acabe95`)
 - Flood control per bot: a limit (default 20 a minute) and a cooldown (default 60 seconds), kept on Laravel's Redis rate limiter. An ignored message is recorded and marked. The user is told once, in a private chat. The owner is exempt. Repeat offenders are counted and shown in the users table (D-065).
@@ -81,7 +81,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Per-bot settings through audited actions (D-071). Pipeline order: recording, ban, edit skip, flood, maintenance (D-072).
 - Postgres client raised to 19 in `compose.yaml`, because `pg_dump` 18 refuses a 19 server (D-073).
 - Tests: 203 Pest tests pass, including 36 for this phase. Pint passes on 222 files. Larastan level 9 reports no errors.
-- Not yet checked in a browser, and not against live Telegram. Health check, broadcast, and scheduled-task alerts come with phases 8 to 10. The overview that shows fallback alerts is phase 11.
+- Browser check on 5 December 2026: the message retention, alerts, and backups pages render. The backups page returned HTTP 500 until its folder was made readable by the app user (see Known issues). Not checked against live Telegram. Health check, broadcast, and scheduled-task alerts come with phases 8 to 10. The overview that shows fallback alerts is phase 11.
 - The image needs `WWWUSER` and `WWWGROUP` set. Both are 1000 in `.env.example`.
 
 ### Phase 8: Broadcasts (approved and pushed as `c6d2c56`)
@@ -94,7 +94,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Pause, resume, and cancel. Progress refreshes every three seconds. The owner gets one alert with the final counts, through the new alert kind `broadcast` (D-079).
 - A worker that stops mid-send leaves its recipient in `sending`. After 15 minutes the scheduler closes it as failed, since its outcome is unknown (D-075).
 - Tests: 245 Pest tests pass, including 42 for this phase. Pint passes on 251 files. Larastan level 9 reports no errors.
-- Not yet checked in a browser, and not against live Telegram. The scheduler has to run every minute for scheduled broadcasts to start.
+- Browser check on 5 December 2026: the broadcast list, its empty state, and the composer render. Sending and scheduling were not clicked through, since they reach Telegram, and the broadcast page needs data. Not checked against live Telegram. The scheduler has to run every minute for scheduled broadcasts to start.
 
 ### Phase 9: Insight (approved and pushed as `f5d11d9`)
 - Update log: every update the bot processes is logged once, with its bot, chat and user, plugin, command, result (handled, unhandled, failed, or skipped with a reason), duration, and any error with its stack trace. The error and trace never contain the token. Logs are kept 30 days and pruned by `model:prune` (D-081).
@@ -103,7 +103,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Audit log: read-only, filterable by action, target type, and date. Changes to two-factor sign-in are now audited too, without the secret (D-084).
 - System health: Horizon, the scheduler heartbeat, Redis, the database, disk space, failed jobs, the last backup, and each active bot's webhook. `health:check` runs every five minutes and raises one grouped alert for each failing check (D-083).
 - Tests: 265 Pest tests pass, including 20 for this phase. Pint passes on 283 files. Larastan level 9 reports no errors.
-- Not yet checked in a browser, and not against live Telegram. The scheduler has to run every minute for the heartbeat, the statistics, and the health checks to work.
+- Browser check on 5 December 2026: the audit log, the update log, system health, and the Horizon dashboard render. The audit log has rows; the update log is empty. Not checked against live Telegram. The scheduler has to run every minute for the heartbeat, the statistics, and the health checks to work.
 
 ### Phase 10: Growth and tools (pushed)
 - Simulator on each bot's page: try commands, buttons, and free text through the bot's real pipeline and plugins, with the replies shown as a chat. Nothing reaches Telegram, and nothing is recorded: no user, conversation, message, statistic, or update log entry. A failed turn shows its error and stack trace (D-088).
@@ -113,7 +113,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Global search (Ctrl+K or ⌘K): bots and plugins as Filament searches them, plus users by name, username, or Telegram id, message text with the Arabic normalization, and quick actions (D-090).
 - Plugins can tag the user they are talking to with `PluginContext::addTag()` and `removeTag()` (D-091). The plugin developer guide is in `docs/plugins.md`.
 - Tests: 297 Pest tests pass (775 assertions), up from 265 at the end of phase 9. The phase 10 tests are in `tests/Feature/Growth` and the fixture plugin in `tests/Fixtures/plugins/tboom`. Pint passes on 318 files. Larastan level 9 reports no errors.
-- Not yet checked in a browser, and not against live Telegram. Scheduled tasks, scheduled broadcasts, and exports need the scheduler and the queue workers to run.
+- Browser check on 5 December 2026: the plugin list and the exports list render. The plugin detail page and the export files need data. Not checked against live Telegram. Scheduled tasks, scheduled broadcasts, and exports need the scheduler and the queue workers to run.
 - Phase 10 sets the `task` source, which the enum already has. The source links column (§9) is built with the start links.
 
 ### Phase 11: Polish
@@ -141,6 +141,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - The bot pages in the panel are built but have not been clicked through in the browser yet.
 - A local database has to run every migration. On the development machine, phases 6 to 11 had not been migrated, and the panel returned HTTP 500 (`relation "update_logs" does not exist`) until `php artisan migrate` ran.
 - The panel's front-end CSS has to be built after a view changes (`npm run build`, run inside the app container on Windows, since the host's Rollup binary is missing).
+- Run artisan and the tests in the app container as the `sail` user (`docker exec -u sail ...`). `docker exec` runs as root by default, and root-owned files in `storage/` are unreadable by the app: the backups page returned HTTP 500 with "Permission denied" until its folder was given to `sail`.
 - The CI workflow (`.github/workflows/ci.yml`) is not in git. Pushing it needs the GitHub `workflow` scope: `gh auth refresh -h github.com -s workflow`, then commit and push.
 - Nutgram's `middleware()` prepends each entry. When a second pipeline stage is added, check the order in a test (D-038).
 - The PHP-version blocker is resolved (D-024, option A). The openspout override is documented there and has a planned revisit point.
