@@ -96,7 +96,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Tests: 245 Pest tests pass, including 42 for this phase. Pint passes on 251 files. Larastan level 9 reports no errors.
 - Not yet checked in a browser, and not against live Telegram. The scheduler has to run every minute for scheduled broadcasts to start.
 
-### Phase 9: Insight (built and tested, pushed with the next commit)
+### Phase 9: Insight (approved and pushed as `f5d11d9`)
 - Update log: every update the bot processes is logged once, with its bot, chat and user, plugin, command, result (handled, unhandled, failed, or skipped with a reason), duration, and any error with its stack trace. The error and trace never contain the token. Logs are kept 30 days and pruned by `model:prune` (D-081).
 - Statistics: `stats:rollup` each morning rebuilds the last three completed days into `command_stats_daily` and `bot_stats_daily`, in the statistics time zone. Charts count today from the live data (D-082).
 - Charts at the foot of the bot page (messages, active users, executions and errors) and the plugin page (executions and errors across bots), with 7, 30, and 90 day periods (D-085).
@@ -105,13 +105,22 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Tests: 265 Pest tests pass, including 20 for this phase. Pint passes on 283 files. Larastan level 9 reports no errors.
 - Not yet checked in a browser, and not against live Telegram. The scheduler has to run every minute for the heartbeat, the statistics, and the health checks to work.
 
+### Phase 10: Growth and tools (pushed)
+- Simulator on each bot's page: try commands, buttons, and free text through the bot's real pipeline and plugins, with the replies shown as a chat. Nothing reaches Telegram, and nothing is recorded: no user, conversation, message, statistic, or update log entry. A failed turn shows its error and stack trace (D-088).
+- Start links: tracking links `https://t.me/{bot}?start=src_…`, managed on the bot page. Each link shows the users it brought in and how many were still active after 7 and 30 days. A user's first link is kept as their source (D-086).
+- Scheduled plugin tasks: a plugin declares cron tasks in `tasks()`. `plugins:run-tasks` queues each due task every minute, in the bot's time zone, and a lock stops two runs of one task overlapping. Runs are recorded and pruned after 30 days. A failed run raises a grouped `plugin_failure` alert. "Run now" is on the plugin page (D-087).
+- Exports: users and conversations to CSV (with a byte order mark, so Excel shows Arabic) or XLSX. Text cells that start with `=`, `+`, `-`, or `@` are escaped. Files are kept 24 hours, pruned hourly, and downloadable only by a signed-in user (D-089).
+- Global search (Ctrl+K or ⌘K): bots and plugins as Filament searches them, plus users by name, username, or Telegram id, message text with the Arabic normalization, and quick actions (D-090).
+- Plugins can tag the user they are talking to with `PluginContext::addTag()` and `removeTag()` (D-091). The plugin developer guide is in `docs/plugins.md`.
+- Tests: 297 Pest tests pass (775 assertions), up from 265 at the end of phase 9. The phase 10 tests are in `tests/Feature/Growth` and the fixture plugin in `tests/Fixtures/plugins/tboom`. Pint passes on 318 files. Larastan level 9 reports no errors.
+- Not yet checked in a browser, and not against live Telegram. Scheduled tasks, scheduled broadcasts, and exports need the scheduler and the queue workers to run.
+- Phase 10 sets the `task` source, which the enum already has. The source links column (§9) is built with the start links.
+
 ## In progress
-- Phase 9 is built and tested. Phase 10 (growth and tools) is next.
+- Phase 10 is built, tested, and pushed. Phase 11 (polish) is in progress.
 
 ## Next
-- Phase 10: simulator, start links, scheduled plugin tasks, exports, and global search.
-- Phase 11: polish, with the overview page, empty states, responsive and dark-mode review, an accessibility pass, and a screenshot review against §12.
-- Phases 9 and 10 set the `task` source, which the enum already has. The source links column (§9) comes with source links.
+- Phase 11: polish, with the overview page, empty states, responsive and dark-mode review, an accessibility pass (contrast, focus, keyboard, reduced motion), a screenshot review against §12, and final documentation.
 
 ## Known issues
 - Phase 2 has not been checked against real Telegram. No live bot token was used. Everything runs against a fake transport. Check the webhook end to end with a real bot before relying on it.

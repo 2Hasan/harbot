@@ -35,3 +35,9 @@ Schedule::command('health:check')->everyFiveMinutes()->withoutOverlapping();
 Schedule::call(fn () => Cache::forever('scheduler:last_run', now()->toIso8601String()))
     ->everyMinute()
     ->name('scheduler-heartbeat');
+
+// Export files are deleted a day after they were made (§9).
+Schedule::command('exports:prune')->hourly();
+
+// Scheduled plugin tasks are queued each minute, for the bots where their cron expression is due (§9).
+Schedule::command('plugins:run-tasks')->everyMinute()->withoutOverlapping();

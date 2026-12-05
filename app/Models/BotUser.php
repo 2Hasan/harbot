@@ -27,6 +27,7 @@ class BotUser extends Model
     protected $fillable = [
         'bot_id',
         'telegram_user_id',
+        'source_link_id',
         'status',
         'first_seen_at',
         'last_seen_at',
@@ -56,6 +57,16 @@ class BotUser extends Model
     public function bot(): BelongsTo
     {
         return $this->belongsTo(Bot::class);
+    }
+
+    /**
+     * The tracking link this user came in through, if any (§9).
+     *
+     * @return BelongsTo<StartLink, $this>
+     */
+    public function sourceLink(): BelongsTo
+    {
+        return $this->belongsTo(StartLink::class, 'source_link_id');
     }
 
     /**

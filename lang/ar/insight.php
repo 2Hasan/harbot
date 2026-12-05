@@ -103,6 +103,7 @@ return [
             'user.two_factor_enabled' => 'تفعيل التحقق بخطوتين',
             'user.two_factor_disabled' => 'إلغاء التحقق بخطوتين',
             'user.recovery_codes_regenerated' => 'إعادة إنشاء رموز الاسترداد',
+            'export.created' => 'طلب تصدير بيانات',
         ],
     ],
 

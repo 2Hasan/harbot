@@ -3,7 +3,7 @@
 namespace App\Plugins\Contracts;
 
 /**
- * Recurring tasks (§4). The scheduler arrives in phase 10.
+ * Recurring tasks (§4, §9). Runs where the plugin is enabled, the bot is active, and it is not in maintenance.
  */
 interface HasScheduledTasks
 {

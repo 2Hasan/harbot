@@ -437,3 +437,34 @@ Every significant technical decision, with a short reason. Newest decisions are 
 - The update log and the audit log are read-only resources in the "السجلات" group. The update log filters by bot, plugin, result, and date. The audit log filters by action, target type, and date. Neither page can create, edit, or delete.
 - Charts sit at the foot of the bot page (messages, active users, executions and errors) and of the plugin page (executions and errors across bots), with a 7, 30, or 90 day period. They live in `App\Filament\Charts`, outside the discovery path, so the dashboard does not pick them up by itself.
 - The system health page shows every check with its state and when it last ran, a button to run the checks now, and a link to Horizon.
+
+## D-086 Start-link tracking (phase 10)
+- A tracking link's payload is `src_` followed by eight random lowercase letters and digits. It is checked against Telegram's rules for start payloads: at most 64 characters, from A-Z, a-z, 0-9, "_" and "-".
+- A user's first link is kept as their source. A later link never replaces it. A link the bot does not have is ignored, and the welcome goes out as usual.
+- Per link: the users it brought in, and how many were still active after 7 and 30 days. "Still active after N days" means their last visit is at least N days after their first.
+
+## D-087 Scheduled plugin tasks (phase 10)
+- `plugins:run-tasks` runs every minute and queues each task whose cron expression is due, in the bot's time zone. The job checks the bot and the plugin again when it runs.
+- Two runs of one task for one bot never overlap: a Redis lock is held for up to 15 minutes. Each run is recorded in `plugin_task_runs`, which is pruned after 30 days.
+- A failed run is logged without the token, and raises a grouped alert of the existing kind `plugin_failure`. A new alert kind was not added, because the owner already gets these alerts for plugins.
+- "Run now" on the plugin page queues the task for every active bot the plugin is enabled on.
+
+## D-088 Bot simulator (phase 10)
+- A turn runs through the bot's real pipeline and plugins. The Telegram calls go to a local transport that answers as Telegram would. Nothing reaches Telegram.
+- A simulated turn is marked on the client, and the recording stage and flood control skip it. So no user, conversation, message, statistic, or update log entry is written. The update log is written by the job, which the simulator never runs.
+- The transcript lives in the page's state, so it is lost on reload. Plugins check `isSimulation()` before any call to an outside service.
+
+## D-089 Data exports (phase 10)
+- Users (with tags, source, status, and dates) and conversations (within dates, and optionally for one Telegram user) are exported to CSV or Excel. Each request is recorded and audited, and the file is written on the `exports` queue.
+- CSV files start with a UTF-8 byte order mark, so Excel shows Arabic correctly. A text cell that starts with `=`, `+`, `-`, or `@` gets an apostrophe in front, so it cannot run as a formula.
+- A file is kept for 24 hours and deleted by `exports:prune`, hourly, together with its record. The download requires a signed-in session, and an expired export returns 404.
+- Dates are read in the bot's time zone, so a day means the operator's day.
+
+## D-090 Global search and quick actions (phase 10)
+- Ctrl+K or ⌘K opens the search. Bots and plugins are searched as Filament searches resources. Users (by name, username, or Telegram id), the text of messages (with the Arabic normalization of the conversation search), and quick actions are added as their own categories.
+- A user or a message opens the bot user's page with the bot that saw them most recently.
+- The quick actions are: create a bot, upload a plugin, a new broadcast, a new export, and the system health page. They match by their name.
+
+## D-091 Tags from plugins (phase 10)
+- `PluginContext::addTag()` and `removeTag()` change the tags of the user talking to the bot. A tag that does not exist is created with the neutral color `gray`. A user the bot has never seen cannot be tagged, and the call returns `false`.
+- The panel's own tagging (phase 6) is unchanged. The plugin guide is in `docs/plugins.md`.

@@ -40,7 +40,14 @@ final class BotRuntime
 
     public function make(Bot $bot): PluginNutgram
     {
-        $nutgram = $this->clients->make($bot->token, $bot->username, $bot);
+        return $this->makeWith($bot, $this->clients->make($bot->token, $bot->username, $bot));
+    }
+
+    /**
+     * The same pipeline, handlers, and plugins on a client the caller built. The simulator uses its own transport this way (§9).
+     */
+    public function makeWith(Bot $bot, PluginNutgram $nutgram): PluginNutgram
+    {
         $nutgram->attachBot($bot);
 
         // Nutgram runs global middleware in the order it was registered (D-059), so the list is registered as written.

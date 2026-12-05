@@ -32,7 +32,7 @@ final class ControlFlood
     {
         $from = $nutgram->user();
 
-        if (! $nutgram instanceof PluginNutgram || $from === null || ! UserAction::of($nutgram) || $this->operator->isOwner($from->id)) {
+        if (! $nutgram instanceof PluginNutgram || $nutgram->isSimulation() || $from === null || ! UserAction::of($nutgram) || $this->operator->isOwner($from->id)) {
             $next($nutgram);
 
             return;

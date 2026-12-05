@@ -3,7 +3,7 @@
 namespace App\Plugins\Contracts;
 
 /**
- * Settings fields for the plugin's form on the bot page (§4). The panel renders them in phase 5.
+ * Settings fields for the plugin's form on the bot page (§4).
  */
 interface HasSettings
 {

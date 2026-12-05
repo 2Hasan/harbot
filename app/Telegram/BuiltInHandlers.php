@@ -84,6 +84,11 @@ final class BuiltInHandlers
     {
         $payload = $this->payloadOf((string) $nutgram->message()?->text);
 
+        // A tracking link records its source for a new user (§9). The welcome and the plugins go on as before.
+        if ($payload !== null) {
+            app(StartLinks::class)->attribute($bot, $nutgram->user()?->id, $payload);
+        }
+
         if ($payload !== null && str_contains($payload, '_')) {
             $slug = Str::before($payload, '_');
             $rest = Str::after($payload, '_');

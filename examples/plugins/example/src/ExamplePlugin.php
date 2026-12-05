@@ -4,6 +4,7 @@ namespace Plugins\Example;
 
 use App\Plugins\Contracts\BotPlugin;
 use App\Plugins\Contracts\HasFreeText;
+use App\Plugins\Contracts\HasScheduledTasks;
 use App\Plugins\Contracts\HasStartPayload;
 use App\Plugins\PluginContext;
 use SergiX44\Nutgram\Nutgram;
@@ -14,8 +15,23 @@ use SergiX44\Nutgram\Telegram\Types\Keyboard\InlineKeyboardMarkup;
  * The example plugin: one command of each kind, a button, a conversation, free text, and a /start payload.
  * See README.md.
  */
-final class ExamplePlugin implements BotPlugin, HasFreeText, HasStartPayload
+final class ExamplePlugin implements BotPlugin, HasFreeText, HasScheduledTasks, HasStartPayload
 {
+    /**
+     * One scheduled task: every day at nine in the bot's time zone, it writes a line to the log (§9).
+     */
+    public function tasks(): array
+    {
+        return [
+            'daily-note' => [
+                'cron' => '0 9 * * *',
+                'handler' => function (PluginContext $context): void {
+                    $context->log('مهمة يومية من إضافة المثال', ['bot' => $context->bot()->username]);
+                },
+            ],
+        ];
+    }
+
     public function commands(): array
     {
         return [

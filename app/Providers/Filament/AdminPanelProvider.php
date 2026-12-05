@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Design\BotMark;
+use App\Filament\Search\HarbotGlobalSearchProvider;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
@@ -50,6 +51,8 @@ class AdminPanelProvider extends PanelProvider
                 // The single accent, saffron (§12).
                 'primary' => Color::hex('#A8761F'),
             ])
+            ->globalSearch(HarbotGlobalSearchProvider::class)
+            ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

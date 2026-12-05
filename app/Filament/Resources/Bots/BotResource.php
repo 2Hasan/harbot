@@ -2,12 +2,14 @@
 
 namespace App\Filament\Resources\Bots;
 
+use App\Filament\Resources\Bots\Pages\BotSimulator;
 use App\Filament\Resources\Bots\Pages\CreateBot;
 use App\Filament\Resources\Bots\Pages\EditBot;
 use App\Filament\Resources\Bots\Pages\ListBots;
 use App\Filament\Resources\Bots\Pages\ViewBot;
 use App\Filament\Resources\Bots\Pages\ViewBotUser;
 use App\Filament\Resources\Bots\RelationManagers\PluginsRelationManager;
+use App\Filament\Resources\Bots\RelationManagers\StartLinksRelationManager;
 use App\Filament\Resources\Bots\RelationManagers\UsersRelationManager;
 use App\Filament\Resources\Bots\Schemas\BotForm;
 use App\Filament\Resources\Bots\Schemas\BotInfolist;
@@ -19,6 +21,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class BotResource extends Resource
@@ -42,6 +45,29 @@ class BotResource extends Resource
         return BotsTable::configure($table);
     }
 
+    /**
+     * A bot is found by its name or its username, and its username is shown beside it (§9).
+     *
+     * @return array<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['name', 'username'];
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        return $record instanceof Bot ? $record->name : '';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return $record instanceof Bot && $record->username !== null ? [__('search.details.username') => '@'.$record->username] : [];
+    }
+
     public static function getNavigationLabel(): string
     {
         return __('bots.navigation');
@@ -62,6 +88,7 @@ class BotResource extends Resource
         return [
             UsersRelationManager::class,
             PluginsRelationManager::class,
+            StartLinksRelationManager::class,
         ];
     }
 
@@ -73,6 +100,7 @@ class BotResource extends Resource
             'view' => ViewBot::route('/{record}'),
             'edit' => EditBot::route('/{record}/edit'),
             'user' => ViewBotUser::route('/{record}/users/{user}'),
+            'simulator' => BotSimulator::route('/{record}/simulator'),
         ];
     }
 

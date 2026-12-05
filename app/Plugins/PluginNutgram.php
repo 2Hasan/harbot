@@ -53,6 +53,19 @@ final class PluginNutgram extends Nutgram
 
     private bool $callbackAnswered = false;
 
+    /** True for a turn of the bot simulator. Such a turn is never recorded (§9). */
+    private bool $simulation = false;
+
+    public function asSimulation(): void
+    {
+        $this->simulation = true;
+    }
+
+    public function isSimulation(): bool
+    {
+        return $this->simulation;
+    }
+
     public function attachBot(Bot $bot): void
     {
         $this->bot = $bot;

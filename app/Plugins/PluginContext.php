@@ -2,6 +2,7 @@
 
 namespace App\Plugins;
 
+use App\Conversations\UserTags;
 use App\Models\Bot;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -25,6 +26,34 @@ final class PluginContext
     public function bot(): Bot
     {
         return $this->bot;
+    }
+
+    /**
+     * True during a bot simulator turn. A plugin that calls an outside service should skip the call then (§9).
+     */
+    public function isSimulation(): bool
+    {
+        return $this->nutgram->isSimulation();
+    }
+
+    /**
+     * Puts a tag on the user who is talking to the bot. A tag that does not exist yet is created (§9).
+     */
+    public function addTag(string $name): bool
+    {
+        $userId = $this->userId();
+
+        return $userId !== null && app(UserTags::class)->add($this->bot, $userId, $name);
+    }
+
+    /**
+     * Takes a tag off the user who is talking to the bot (§9).
+     */
+    public function removeTag(string $name): bool
+    {
+        $userId = $this->userId();
+
+        return $userId !== null && app(UserTags::class)->remove($this->bot, $userId, $name);
     }
 
     public function plugin(): string

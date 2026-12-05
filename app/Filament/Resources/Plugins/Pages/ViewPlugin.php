@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Plugins\Pages;
 
 use App\Filament\Charts\PluginUsageChart;
+use App\Filament\Plugins\PluginTasksWidget;
 use App\Filament\Resources\Plugins\PluginResource;
 use App\Models\Plugin;
 use Filament\Resources\Pages\ViewRecord;
@@ -23,6 +24,7 @@ class ViewPlugin extends ViewRecord
 
         return [
             PluginUsageChart::make(['slug' => $plugin->slug]),
+            PluginTasksWidget::make(['slug' => $plugin->slug]),
         ];
     }
 }

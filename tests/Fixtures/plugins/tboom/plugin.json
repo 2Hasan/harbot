@@ -1,0 +1,10 @@
+{
+  "name": "المهمة المنفجرة",
+  "slug": "tboom",
+  "description": "إضافة مهمة مجدولة تفشل في كل مرة، لاختبار تسجيل فشل المهام",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Tboom\\",
+  "main": "TboomPlugin",
+  "commands": {}
+}

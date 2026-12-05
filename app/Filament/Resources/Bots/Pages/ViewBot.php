@@ -50,6 +50,11 @@ class ViewBot extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('simulator')
+                ->label(__('simulator.open'))
+                ->color('gray')
+                ->url(fn (Bot $record): string => BotResource::getUrl('simulator', ['record' => $record])),
+
             Action::make('activate')
                 ->label(__('bots.actions.activate'))
                 ->color('primary')

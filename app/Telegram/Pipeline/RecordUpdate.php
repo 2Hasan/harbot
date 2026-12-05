@@ -20,7 +20,8 @@ final class RecordUpdate
 
     public function __invoke(Nutgram $nutgram, callable $next): void
     {
-        if ($nutgram instanceof PluginNutgram) {
+        // A simulated turn is never recorded: no user, no conversation, and no statistic (§9).
+        if ($nutgram instanceof PluginNutgram && ! $nutgram->isSimulation()) {
             $bot = $nutgram->bot();
 
             try {

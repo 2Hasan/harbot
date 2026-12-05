@@ -105,6 +105,16 @@ class Bot extends Model
     }
 
     /**
+     * The tracking links of this bot (§9).
+     *
+     * @return HasMany<StartLink, $this>
+     */
+    public function startLinks(): HasMany
+    {
+        return $this->hasMany(StartLink::class);
+    }
+
+    /**
      * @return HasMany<Tag, $this>
      */
     public function tags(): HasMany

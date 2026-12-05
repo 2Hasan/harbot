@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * The installed plugins, with the upload that installs or updates one, and the removal (§4).
@@ -23,6 +24,21 @@ class PluginResource extends Resource
     protected static ?string $model = Plugin::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+
+    /**
+     * A plugin is found by its name or its slug (§9).
+     *
+     * @return array<string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['name', 'slug'];
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        return $record instanceof Plugin ? $record->name : '';
+    }
 
     public static function getNavigationLabel(): string
     {
