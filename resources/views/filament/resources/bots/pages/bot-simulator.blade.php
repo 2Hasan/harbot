@@ -1,6 +1,6 @@
 <x-filament-panels::page>
     <div class="space-y-6">
-        <section class="space-y-5 rounded-xl border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-gray-900">
+        <section class="space-y-5 rounded-md border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-gray-900">
             @forelse ($transcript as $turn)
                 <div class="space-y-3">
                     {{-- The tester's message, on the start side. --}}
@@ -27,14 +27,14 @@
                                                 <button
                                                     type="button"
                                                     wire:click="press(@js($button['data']), {{ (int) $reply['message_id'] }})"
-                                                    class="block w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-950 hover:bg-gray-50 dark:border-white/10 dark:text-white dark:hover:bg-white/5"
+                                                    class="block w-full rounded-[3px] border border-gray-200 px-3 py-1.5 text-sm text-gray-950 hover:bg-gray-50 dark:border-white/10 dark:text-white dark:hover:bg-white/5"
                                                 >{{ $button['text'] }}</button>
                                             @elseif ($button['url'] !== null)
                                                 <a
                                                     href="{{ $button['url'] }}"
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    class="block w-full rounded-lg border border-gray-200 px-3 py-1.5 text-center text-sm text-primary-600 hover:bg-gray-50 dark:border-white/10 dark:hover:bg-white/5"
+                                                    class="block w-full rounded-[3px] border border-gray-200 px-3 py-1.5 text-center text-sm text-primary-600 hover:bg-gray-50 dark:border-white/10 dark:hover:bg-white/5"
                                                 >{{ $button['text'] }}</a>
                                             @endif
                                         @endforeach
@@ -58,7 +58,7 @@
                     </div>
 
                     @if ($turn['error'] !== null)
-                        <div class="space-y-2 rounded-lg border border-danger-600 p-3">
+                        <div class="space-y-2 rounded-md border border-danger-600 p-3">
                             <p class="text-sm font-medium text-danger-600">{{ __('simulator.error_title') }}</p>
                             <p class="text-sm text-gray-950 dark:text-white">{{ $turn['error']['class'] }}: {{ $turn['error']['message'] }}</p>
                             <pre class="max-h-64 overflow-auto whitespace-pre-wrap font-mono text-xs text-gray-600 dark:text-gray-300">{{ $turn['error']['trace'] }}</pre>
@@ -76,10 +76,10 @@
                 wire:model="message"
                 placeholder="{{ __('simulator.placeholder') }}"
                 autocomplete="off"
-                class="block w-full rounded-lg border-gray-300 text-sm dark:border-white/10 dark:bg-gray-900 dark:text-white"
+                class="block w-full rounded-[3px] border-gray-300 text-sm dark:border-white/10 dark:bg-gray-900 dark:text-white"
             >
-            <button type="submit" class="inline-flex shrink-0 items-center justify-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-500">{{ __('simulator.send') }}</button>
-            <button type="button" wire:click="clear" class="inline-flex shrink-0 items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-white/10 dark:text-gray-200 dark:hover:bg-white/5">{{ __('simulator.clear') }}</button>
+            <button type="submit" class="inline-flex shrink-0 items-center justify-center rounded-[3px] bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-500">{{ __('simulator.send') }}</button>
+            <button type="button" wire:click="clear" class="inline-flex shrink-0 items-center justify-center rounded-[3px] border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-white/10 dark:text-gray-200 dark:hover:bg-white/5">{{ __('simulator.clear') }}</button>
         </form>
     </div>
 </x-filament-panels::page>

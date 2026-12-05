@@ -1,6 +1,6 @@
 <x-filament-panels::page>
     @if ($result === null)
-        <section class="rounded-xl border border-gray-200 bg-white p-5 text-sm text-gray-600 dark:border-white/10 dark:bg-gray-900 dark:text-gray-300">
+        <section class="rounded-md border border-gray-200 bg-white p-5 text-sm text-gray-600 dark:border-white/10 dark:bg-gray-900 dark:text-gray-300">
             {{ __('insight.health.never') }}
         </section>
     @else
@@ -8,7 +8,7 @@
             {{ __('insight.health.checked_at', ['time' => $result['checked_at']->timezone(config()->string('platform.stats.time_zone', 'UTC'))->locale('ar')->translatedFormat('j M Y H:i')]) }}
         </p>
 
-        <section class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/10 dark:bg-gray-900">
+        <section class="overflow-hidden rounded-md border border-gray-200 bg-white dark:border-white/10 dark:bg-gray-900">
             <ul class="divide-y divide-gray-200 dark:divide-white/10">
                 @foreach ($result['checks'] as $check)
                     @php

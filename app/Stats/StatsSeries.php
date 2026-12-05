@@ -107,6 +107,46 @@ final class StatsSeries
     }
 
     /**
+     * The last days across every bot: messages received and users active each day. A user who is active on two bots
+     * counts once for each bot.
+     *
+     * @return array{labels: list<string>, incoming: list<int>, active_users: list<int>}
+     */
+    public function overall(int $days): array
+    {
+        $dates = $this->dates($days);
+        $today = $this->today();
+        $liveBots = collect($this->rollup->aggregate($today)['bots']);
+
+        $stored = DB::table('bot_stats_daily')
+            ->selectRaw('date, sum(incoming) as incoming, sum(active_users) as active_users')
+            ->whereIn('date', $dates)
+            ->groupBy('date')
+            ->get()
+            ->keyBy('date');
+
+        $series = ['labels' => [], 'incoming' => [], 'active_users' => []];
+
+        foreach ($dates as $date) {
+            if ($date === $today->toDateString()) {
+                $incoming = self::figure($liveBots->sum('incoming'));
+                $activeUsers = self::figure($liveBots->sum('active_users'));
+            } else {
+                $row = $stored->get($date);
+
+                $incoming = self::figure(self::value($row, 'incoming'));
+                $activeUsers = self::figure(self::value($row, 'active_users'));
+            }
+
+            $series['labels'][] = $this->label($date);
+            $series['incoming'][] = $incoming;
+            $series['active_users'][] = $activeUsers;
+        }
+
+        return $series;
+    }
+
+    /**
      * One field of a row from the database, or null when the row is missing.
      */
     private static function value(mixed $row, string $key): mixed

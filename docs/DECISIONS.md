@@ -468,3 +468,8 @@ Every significant technical decision, with a short reason. Newest decisions are 
 ## D-091 Tags from plugins (phase 10)
 - `PluginContext::addTag()` and `removeTag()` change the tags of the user talking to the bot. A tag that does not exist is created with the neutral color `gray`. A user the bot has never seen cannot be tagged, and the call returns `false`.
 - The panel's own tagging (phase 6) is unchanged. The plugin guide is in `docs/plugins.md`.
+
+## D-092 Overview (phase 11)
+- The overview is the panel's home page. It lists what needs attention first: failed updates and failed plugin tasks in the last 24 hours, failing system checks (which include each bot's webhook), bots in maintenance, and broadcasts being sent. A single sentence says when nothing needs attention.
+- The activity section shows the updates and the failed ones of the last 24 hours, the five most used commands, and a chart of messages received and active users per day across all bots. The active-user line adds up each bot's count, so a user active on two bots counts twice.
+- Nothing on the overview is stored. It reads the update log, the plugin task runs, the cached health checks, and the statistics.

@@ -3,7 +3,7 @@
     @php($tags = app(\App\Conversations\UserModeration::class)->tagsOf($botUser))
 
     <div class="space-y-6">
-        <section class="rounded-xl border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-gray-900">
+        <section class="rounded-md border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-gray-900">
             <dl class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                     <dt class="text-sm text-gray-500 dark:text-gray-400">{{ __('users.panel.status') }}</dt>
@@ -49,7 +49,7 @@
                     type="search"
                     wire:model.live.debounce.400ms="search"
                     placeholder="{{ __('users.panel.search_messages') }}"
-                    class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm sm:w-72 dark:border-white/10 dark:bg-gray-900"
+                    class="w-full rounded-[3px] border border-gray-300 bg-white px-3 py-2 text-sm sm:w-72 dark:border-white/10 dark:bg-gray-900"
                 />
             </div>
 

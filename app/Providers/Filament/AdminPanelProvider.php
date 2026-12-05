@@ -11,7 +11,6 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationItem;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -54,10 +53,8 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearch(HarbotGlobalSearchProvider::class)
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
+            // The overview (OverviewPage) is discovered here and is the home page, at the panel's root path.
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
-            ->pages([
-                Dashboard::class,
-            ])
             // The Horizon dashboard sits behind the same admin login as the panel (§6).
             ->navigationItems([
                 NavigationItem::make(__('operations.panel.horizon'))
@@ -67,7 +64,7 @@ class AdminPanelProvider extends PanelProvider
                     ->sort(20),
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            // No default Filament widgets. The overview is built in phase 9 (§12, Pages).
+            // No default Filament widgets. The overview is a page of its own, with its charts (§12, Pages).
             ->widgets([])
             ->middleware([
                 EncryptCookies::class,

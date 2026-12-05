@@ -70,24 +70,7 @@ class StartLinksRelationManager extends RelationManager
                     ->dateTime(),
             ])
             ->headerActions([
-                CreateAction::make()
-                    ->label(__('growth.start_links.create'))
-                    ->schema([
-                        TextInput::make('name')
-                            ->label(__('growth.start_links.name'))
-                            ->helperText(__('growth.start_links.name_help'))
-                            ->required()
-                            ->maxLength(120),
-                    ])
-                    ->using(function (array $data): StartLink {
-                        $owner = $this->getOwnerRecord();
-                        assert($owner instanceof Bot);
-
-                        return app(StartLinks::class)->create(
-                            $owner,
-                            is_string($data['name'] ?? null) ? $data['name'] : '',
-                        );
-                    }),
+                $this->createAction(),
             ])
             ->recordActions([
                 DeleteAction::make()
@@ -95,6 +78,34 @@ class StartLinksRelationManager extends RelationManager
                     ->modalDescription(__('growth.start_links.confirm_delete')),
             ])
             ->defaultSort('created_at', 'desc')
-            ->emptyStateHeading(__('growth.start_links.empty'));
+            ->emptyStateHeading(__('growth.start_links.empty'))
+            ->emptyStateActions([
+                $this->createAction(),
+            ]);
+    }
+
+    /**
+     * The action that creates a link. It is offered in the header and, while the list is empty, in its place.
+     */
+    private function createAction(): CreateAction
+    {
+        return CreateAction::make()
+            ->label(__('growth.start_links.create'))
+            ->schema([
+                TextInput::make('name')
+                    ->label(__('growth.start_links.name'))
+                    ->helperText(__('growth.start_links.name_help'))
+                    ->required()
+                    ->maxLength(120),
+            ])
+            ->using(function (array $data): StartLink {
+                $owner = $this->getOwnerRecord();
+                assert($owner instanceof Bot);
+
+                return app(StartLinks::class)->create(
+                    $owner,
+                    is_string($data['name'] ?? null) ? $data['name'] : '',
+                );
+            });
     }
 }

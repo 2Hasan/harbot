@@ -2,13 +2,85 @@
 
 A self-hosted Laravel and Filament panel for running several Telegram bots from one codebase. Bot features come from plugins uploaded as ZIP files and enabled per bot.
 
-**Status:** in development. The full specification is in [docs/SPEC.md](docs/SPEC.md).
+**Status:** in development. The full specification is in [docs/SPEC.md](docs/SPEC.md). Progress and decisions are in [docs/PROGRESS.md](docs/PROGRESS.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Requirements
+
+- Docker with Docker Compose (the project runs in containers: PHP 8.5, PostgreSQL 19, Redis).
+- Node.js and npm, to build the panel's assets once.
+- Git.
+
+## Local setup
+
+The `sail` shell script does not run under Git Bash on Windows, so these commands use `docker compose` directly.
+
+1. Copy the environment file and set its values:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   Set `APP_KEY` with `php artisan key:generate`, `PANEL_PATH` (the panel's address, for example `admin`), and `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` for the owner account. Set `WWWUSER` and `WWWGROUP` to 1000 on Windows, as in `.env.example`.
+
+2. Start the containers and install the dependencies:
+
+   ```powershell
+   docker compose up -d
+   docker compose exec laravel.test composer install
+   docker compose exec laravel.test php artisan migrate
+   docker compose exec laravel.test php artisan storage:link
+   npm install
+   npm run build
+   ```
+
+3. Create the owner account from the values in `.env`:
+
+   ```powershell
+   docker compose exec laravel.test php artisan admin:create
+   ```
+
+4. Open `http://localhost/{PANEL_PATH}` and sign in. If the panel asks for two-factor sign-in, follow its steps.
+
+Every page of the panel is behind the admin login. Horizon is at `/{PANEL_PATH}/horizon`, behind the same login.
+
+## Testing a bot locally
+
+Telegram cannot reach `localhost`, so there are two options during development:
+
+- **Long polling.** `php artisan bot:poll @your_bot` receives updates directly from Telegram and runs them through the same pipeline as the webhook. Stop it with Ctrl+C.
+- **A tunnel.** Point `APP_URL` at a public HTTPS address, then run `php artisan bot:sync` so Telegram calls the new webhook.
+
+Webhooks are built from `APP_URL`. After changing the domain, run `php artisan bot:sync` again.
+
+The simulator (on each bot's page) runs commands and buttons through the bot's plugins without contacting Telegram. Use it to try a plugin before connecting a real chat.
+
+## Tests and static analysis
+
+Run these one at a time. The tests share one database, so two runs at once interfere with each other.
+
+```powershell
+docker compose exec laravel.test vendor/bin/pest
+docker compose exec laravel.test vendor/bin/pint --test
+docker compose exec laravel.test vendor/bin/phpstan analyse
+```
+
+Pest runs offline. Telegram is replaced by a fake transport in every test.
+
+## Writing plugins
+
+[docs/plugins.md](docs/plugins.md) is the developer guide: the folder layout, `plugin.json`, commands and callbacks, free text, `/start` payloads, settings, scheduled tasks, tags, the simulator, and packaging. Start from a skeleton:
+
+```powershell
+docker compose exec laravel.test php artisan plugin:make myplugin --name="اسم الإضافة"
+docker compose exec laravel.test php artisan plugin:build myplugin
+```
 
 ## Running in production
 
-- **Scheduler.** Run `php artisan schedule:run` every minute from cron. It prunes old messages, checks webhooks every five minutes, and makes the daily backup.
-- **Queues.** Run `php artisan horizon` as a service. Horizon has one supervisor per queue (`updates`, `default`, `broadcasts`, `exports`), so a long job never delays a reply. The dashboard is at `/{PANEL_PATH}/horizon`, behind the admin login.
+- **Scheduler.** Run `php artisan schedule:run` every minute from cron. It prunes old messages, updates, exports, and task runs, checks the system every five minutes, rebuilds the statistics each morning, starts scheduled broadcasts, runs plugin tasks, and makes the daily backup. In development, `php artisan schedule:work` does the same.
+- **Queues.** Run `php artisan horizon` as a service. Horizon has one supervisor per queue (`updates`, `default`, `broadcasts`, `exports`), so a long job never delays a reply. The dashboard is at `/{PANEL_PATH}/horizon`.
 - **Retry window.** `REDIS_QUEUE_RETRY_AFTER` must stay longer than the longest job timeout (600 seconds for exports). The default is 660.
+- **Deploy.** Run `php artisan migrate --force`, then `php artisan optimize`, then `php artisan horizon:terminate`, so the workers reload the new code.
 
 ## Backups and restore
 

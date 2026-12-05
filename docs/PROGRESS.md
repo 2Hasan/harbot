@@ -116,11 +116,20 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Not yet checked in a browser, and not against live Telegram. Scheduled tasks, scheduled broadcasts, and exports need the scheduler and the queue workers to run.
 - Phase 10 sets the `task` source, which the enum already has. The source links column (§9) is built with the start links.
 
+### Phase 11: Polish
+- The overview is the home page: what needs attention first, then the last 24 hours, the most used commands, and a chart of messages and active users across all bots (D-092). It replaces the empty default dashboard.
+- Empty lists for broadcasts and start links offer their create action in place of the empty message.
+- Corner radii follow §12 on the system health, backups, simulator, and user pages: 6px for panels, 3px for buttons and inputs. Chat bubbles keep their softer radius.
+- Motion is already turned off by `prefers-reduced-motion` in the theme. Each overview status is a square with a word beside it, and each link has a visible focus ring.
+- The README covers local setup on Windows with `docker compose`, the bot test options, the test and analysis commands, the plugin guide, and the production notes.
+- Tests: 302 Pest tests pass (790 assertions), including 5 for the overview in `tests/Feature/Overview`. Pint passes on 324 files. Larastan level 9 reports no errors.
+- Not done in this phase, and listed as known gaps: a browser check of the screens against §12 (not run here), the global Users page (§12, Pages 5: all Telegram users across bots, with filters, tags, and per-bot chat view), and the general Settings page (§12, Pages 10: account, two-factor sign-in, time zone, unknown-command reply). Users are reached today through each bot's Users tab and the global search.
+
 ## In progress
-- Phase 10 is built, tested, and pushed. Phase 11 (polish) is in progress.
+- Phase 11 is built. Its verification and push are the last steps.
 
 ## Next
-- Phase 11: polish, with the overview page, empty states, responsive and dark-mode review, an accessibility pass (contrast, focus, keyboard, reduced motion), a screenshot review against §12, and final documentation.
+- The gaps in phase 11 (the global Users page, the Settings page, and a browser check against §12).
 
 ## Known issues
 - Phase 2 has not been checked against real Telegram. No live bot token was used. Everything runs against a fake transport. Check the webhook end to end with a real bot before relying on it.

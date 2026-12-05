@@ -3,8 +3,11 @@
 namespace App\Filament\Resources\Broadcasts\Tables;
 
 use App\Enums\BroadcastStatus;
+use App\Filament\Resources\Broadcasts\BroadcastResource;
 use App\Models\Broadcast;
+use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
@@ -48,6 +51,12 @@ class BroadcastsTable
                 ViewAction::make(),
             ])
             ->defaultSort('created_at', 'desc')
-            ->emptyStateHeading(__('broadcasts.panel.empty'));
+            ->emptyStateHeading(__('broadcasts.panel.empty'))
+            ->emptyStateActions([
+                Action::make('new')
+                    ->label(__('broadcasts.panel.new'))
+                    ->icon(Heroicon::OutlinedPlus)
+                    ->url(BroadcastResource::getUrl('create')),
+            ]);
     }
 }
