@@ -2,7 +2,9 @@
 
 namespace App\Plugins;
 
+use App\Enums\MessageSource;
 use App\Models\Bot;
+use App\Telegram\Outgoing\OutgoingSource;
 use App\Telegram\Redact;
 use Closure;
 use Illuminate\Support\Facades\Log;
@@ -32,7 +34,8 @@ final class PluginCall
         $nutgram->resetCallbackAnswer();
 
         try {
-            $handled = $handler($context) === true;
+            // Everything the handler sends is recorded as sent by a plugin (§5).
+            $handled = OutgoingSource::using(MessageSource::Plugin, fn (): mixed => $handler($context)) === true;
         } catch (Throwable $e) {
             $handled = true;
             self::fail($slug, $bot, $nutgram, $e);

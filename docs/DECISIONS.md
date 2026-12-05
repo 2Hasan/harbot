@@ -274,3 +274,51 @@ Every significant technical decision, with a short reason. Newest decisions are 
 - Only a plugin that implements `HasFreeText` can be given free text. The priority is clamped to 0 to 999, and lower numbers are offered free text first. Ties are broken by slug.
 - Reason: §4 sets the order of the chain, and the panel is where the owner sets it.
 - Reason: §15 puts the example and the registry in phase 3, and the upload path in phase 4. Keeping the example in the repository gives a working reference without any install step.
+
+## D-057 Recording incoming updates (phase 6)
+- The first pipeline stage, `RecordUpdate`, records every update before anything else decides what to do with it: the user (`telegram_users`), their status with this bot (`bot_user`), the chat (`chats`), and the message (`messages`). Messages, captions, commands, callback presses, and edits are stored. Media keeps its kind and `file_id`, and nothing is downloaded.
+- An edit updates the stored message, sets `is_edited` and `edited_at`, and is never dispatched. A repeated copy of a stored message changes nothing except the last-seen time.
+- The schema follows §10. Telegram ids are signed 64-bit integers. `bot_user.source_link_id` is left for §9, when the source links table exists.
+- The recorder is fail-open. If a write fails, the failure is logged without the token, and the update still reaches the handlers.
+- Reason: §5 requires every interaction to be recorded, and the stage order keeps a banned user's message in the history.
+
+## D-058 Capturing outgoing messages (D-016 built)
+- `CaptureOutgoing` is a Guzzle middleware on the bot's client. It records every successful `send*` and `edit*` call, using the Telegram result. The text comes from the request when the result does not carry it.
+- The source comes from `OutgoingSource`, a stack. A plugin handler runs under `plugin`, and a panel reply under `panel`. Anything else is `system`. `broadcast` and `task` exist in the enum, and phases 8 and 10 set them.
+- A client built for a bot records what it sends. The client that adds a token has no bot, so it records nothing. Only messages are captured, not `getMe`, `setWebhook`, or `setMyCommands`.
+- The token is never stored. A failure to record is logged without the token, and the send still returns its result.
+- Reason: D-016 chose one choke point so that plugins, broadcasts, tasks, and the panel are all recorded without any of them logging anything.
+
+## D-059 Pipeline order and the Nutgram prepend
+- `BotRuntime::PIPELINE` lists the stages in the order they run: `RecordUpdate`, `SkipBannedUsers`, `SkipEditedMessages`. The runtime registers them in that order, and Nutgram runs global middleware in registration order, so the first stage runs first.
+- This corrects D-038's caveat. The first version registered the list in reverse, on the assumption that `middleware()` prepends. Then `SkipEditedMessages` ran before `RecordUpdate`, and edits and banned users' messages were dropped before they were stored. The HistoryTest cases for edits and bans check this order.
+- Reason: the order of recording and skipping decides what the history keeps.
+
+## D-060 Blocked and banned statuses
+- `blocked_bot` is set in two cases: a `my_chat_member` update with status `kicked` or `left` in a private chat, or a 403 on a send whose description is "bot was blocked by the user".
+- It returns to `active` on a `member` update in a private chat, or on any message from the user in a private chat.
+- `banned` is set and lifted only by the operator. A block or an unblock never changes a ban. A ban applies to this bot only.
+- A banned user's updates are recorded, but nothing is dispatched to the built-in handlers or to plugins, and nothing is sent back.
+- Reason: §5 defines the three statuses and says who sets each one.
+
+## D-061 Arabic search normalization
+- `ArabicText` normalizes text before it is stored in `search_text` and before a search. It removes tashkeel and the tatweel, folds the alef forms into bare alef, folds ta marbuta into heh and alef maqsura into ya, maps Arabic-Indic and Persian digits to ASCII, and lowercases Latin text.
+- Search uses a GIN index on `to_tsvector('simple', coalesce(search_text, ''))`. Each word of the term is matched as a prefix, and every word must match. A term with no word in it finds nothing.
+- Reason: Postgres has no Arabic stemming configuration. The simple configuration keeps each word whole, and the normalization makes spellings with and without marks match.
+
+## D-062 Retention
+- Messages are kept for 90 days by default. The setting `messages.retention_days` is stored in `AppSettings`, and the panel accepts 1 to 3650 days.
+- `messages:prune` runs once a day, scheduled in `routes/console.php`. It deletes messages older than the setting, in batches. Users, chats, and tags are kept.
+- The scheduler has to run: `php artisan schedule:run` every minute from cron in production, or `php artisan schedule:work` in development.
+- Reason: §5 says the retention is configurable and pruned daily by the scheduler.
+
+## D-063 Panel: the users tab and the user page
+- The bot page has a users tab, read-only, with status, tags, message count, and last seen. Tag names come from one subquery, so the table costs one query and not one per row. Filters are by status and by tag. Search covers names and usernames, with LIKE characters escaped.
+- The user page is at `bots/{bot}/users/{user}`. It shows who the user is, their tags, and the conversation: their messages and the messages sent to them in any chat, newest page first and oldest at the top. Media shows as a placeholder with its kind, edits are marked, and group messages name their group.
+- Actions on the page: reply (sent with the source `panel`), ban and unban (with confirmation), and tags (per bot, created from the same select). Every ban, unban, and tag change is audited.
+- A refused reply because the user blocked the bot is shown as that case. Any other failure gets a generic notice, since Telegram's own text can contain the token.
+- Reason: §5 and §12 name the users tab, the user page, the chat view, and the reply from the panel.
+
+## D-064 Relations and eager loading
+- `BotUser` has no `tags()` relation. Its pivot is filtered by the owning bot, so eager loading would evaluate that filter against the wrong bot. Tags are read by `UserModeration::tagsOf()`, and the table reads them by subquery.
+- Reason: a relation that is correct only when lazy-loaded is a trap for the next change.

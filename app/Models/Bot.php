@@ -6,6 +6,7 @@ use App\Design\BotMark;
 use App\Enums\BotStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -84,6 +85,24 @@ class Bot extends Model
         return $this->belongsToMany(Plugin::class, 'bot_plugin', 'bot_id', 'plugin_id')
             ->withPivot(['enabled', 'free_text', 'free_text_priority'])
             ->withTimestamps();
+    }
+
+    /**
+     * The users this bot has seen, with their status on this bot (§5).
+     *
+     * @return HasMany<BotUser, $this>
+     */
+    public function botUsers(): HasMany
+    {
+        return $this->hasMany(BotUser::class);
+    }
+
+    /**
+     * @return HasMany<Tag, $this>
+     */
+    public function tags(): HasMany
+    {
+        return $this->hasMany(Tag::class);
     }
 
     /**

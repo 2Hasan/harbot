@@ -5,6 +5,8 @@ namespace App\Telegram;
 use App\Models\Bot;
 use App\Plugins\PluginNutgram;
 use App\Plugins\PluginRuntime;
+use App\Telegram\Pipeline\RecordUpdate;
+use App\Telegram\Pipeline\SkipBannedUsers;
 use App\Telegram\Pipeline\SkipEditedMessages;
 
 /**
@@ -14,11 +16,14 @@ use App\Telegram\Pipeline\SkipEditedMessages;
 final class BotRuntime
 {
     /**
-     * The pipeline stages, in order. Later phases add the user, flood, and maintenance stages (§3).
+     * The pipeline stages, in the order they run (§3). Recording comes first, so a banned user's message is still kept,
+     * and an edited message is recorded before it is skipped. Later phases add the flood and maintenance stages.
      *
      * @var list<class-string>
      */
     public const PIPELINE = [
+        RecordUpdate::class,
+        SkipBannedUsers::class,
         SkipEditedMessages::class,
     ];
 
@@ -30,9 +35,10 @@ final class BotRuntime
 
     public function make(Bot $bot): PluginNutgram
     {
-        $nutgram = $this->clients->make($bot->token, $bot->username);
+        $nutgram = $this->clients->make($bot->token, $bot->username, $bot);
         $nutgram->attachBot($bot);
 
+        // Nutgram runs global middleware in the order it was registered (D-059), so the list is registered as written.
         foreach (self::PIPELINE as $stage) {
             $nutgram->middleware($stage);
         }

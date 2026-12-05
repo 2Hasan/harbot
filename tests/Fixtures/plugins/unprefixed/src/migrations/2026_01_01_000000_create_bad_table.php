@@ -9,13 +9,13 @@ return new class extends Migration
     public function up(): void
     {
         // No prefix on purpose: the migrator must refuse this table (D-011).
-        Schema::create('messages', function (Blueprint $table): void {
+        Schema::create('contacts_log', function (Blueprint $table): void {
             $table->id();
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('messages');
+        Schema::dropIfExists('contacts_log');
     }
 };

@@ -51,7 +51,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Tests: 119 Pest tests pass, including 20 package tests with malicious and valid archives, and 12 installer tests. Pint passes on 150 files. Larastan level 9 reports no errors.
 - Not yet built: the panel's per-plugin page, toggles, and settings (phase 5).
 
-### Phase 5: Per-bot assignment (built, waiting for your review)
+### Phase 5: Per-bot assignment (approved and pushed as `841930c`)
 - Every bot has a row for every installed plugin. A new bot gets them at creation, and a default-enabled plugin starts on only when its required settings can be filled. A new plugin is off on existing bots, and the owner is asked in a notification whether to enable it on all of them (§4, D-053).
 - Enabling is refused while a required setting is empty, and when the bot would pass 100 commands. Every enable, disable, and settings change sets the bot's command menu again (D-053).
 - Plugin settings per bot, with secrets encrypted and never shown in a form. `PluginContext::setting()` reads them (D-054).
@@ -59,11 +59,24 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Tests: 132 Pest tests pass, including 10 for assignments and 3 for the panel tables and pages. Pint passes on 158 files. Larastan level 9 reports no errors.
 - Not yet checked in a browser. The panel tests render the pages and toggle a plugin, but nothing has been clicked through by hand.
 
+### Phase 6: Users and conversations (built, waiting for your review)
+- Six tables from §10: `telegram_users`, `bot_user`, `chats`, `messages` (with a full-text index on `search_text`), `tags`, and `bot_user_tag` (D-057).
+- Every update is recorded in the first pipeline stage: the user, the chat, and the message. Edits are stored on the original message and never dispatched. Media keeps its kind and `file_id` only (D-057).
+- Every successful send and edit is captured centrally by a Guzzle middleware, with its source: plugin, panel, or system. The token is never stored (D-058).
+- Pipeline order: recording, then the ban check, then the edit check. Nutgram runs global middleware in registration order, and the first version of the runtime got this wrong. Fixed and tested (D-059).
+- `blocked_bot` from a block or a 403, `banned` by hand only, and a ban applies to this bot alone (D-060).
+- Arabic normalization for search, and a prefix full-text search over every word (D-061).
+- Messages are kept 90 days by default, set in the panel. `messages:prune` runs daily from the scheduler (D-062).
+- Panel: a users tab on the bot page, and a user page with the conversation, search, reply, ban and unban, and tags. Retention is set on its own page (D-063, D-064).
+- Tests: 167 Pest tests pass, including 35 for this phase. Pint passes on 198 files. Larastan level 9 reports no errors.
+- Not yet checked in a browser, and not against live Telegram. The scheduler has to run (`schedule:run` each minute, or `schedule:work`).
+
 ## In progress
-- **Phase 5 is complete and waiting for your approval (§15).** Stop here until you approve it.
+- **Phase 6 is complete and waiting for your approval (§15).** Stop here until you approve it.
 
 ## Next
-- After approval, phase 6: users and conversations (user tracking, message capture from every source, Arabic search normalization, users tab, user page, chat view, reply from the panel, bans, tags, retention).
+- After approval of phase 6: phase 7, operations (flood control, maintenance mode, alerts, backups, Horizon queue configuration).
+- Phases 8 to 10 set the `broadcast` and `task` sources, which the enum already has. The source links column (§9) comes with source links.
 
 ## Known issues
 - Phase 2 has not been checked against real Telegram. No live bot token was used. Everything runs against a fake transport. Check the webhook end to end with a real bot before relying on it.
@@ -81,5 +94,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Filament 5 requires openspout 4.23 (D-024). The override is in place and documented.
 - The Sail-generated `compose.yaml` was checked. Its PostgreSQL image is set to `postgres:19-alpine` (D-004).
 - To verify: Filament 5.12.4 against the GitHub advisory for CVE-2026-48505 (D-017).
-- To verify in phase 6: the outgoing capture hook on the Guzzle handler stack (D-016, D-035).
+- The outgoing capture hook on the Guzzle handler stack (D-016, D-035) is tested offline in phase 6. Check it against live Telegram before relying on it.
+- The daily prune runs only when the scheduler runs: `schedule:run` every minute from cron, or `schedule:work` in development (D-062).
+- The fixture `contacts_log` replaced `messages` in the migrator test, because `messages` is now a core table. Plugins still cannot create a table without their prefix (D-011).
 - The specification still mentions resetting OPcache from the web process. The effective step is `horizon:terminate` (D-007).

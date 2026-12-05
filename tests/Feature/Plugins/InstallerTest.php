@@ -91,7 +91,7 @@ it('refuses a table without the plugin prefix, and marks the plugin broken', fun
 
     expect($plugin->status)->toBe('broken')
         ->and($plugin->broken_reason)->not->toBeNull()
-        ->and(Schema::hasTable('messages'))->toBeFalse()
+        ->and(Schema::hasTable('contacts_log'))->toBeFalse()
         ->and(is_dir(installedFolder('unprefixed')))->toBeTrue();
 });
 
