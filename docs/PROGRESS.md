@@ -142,7 +142,8 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - A local database has to run every migration. On the development machine, phases 6 to 11 had not been migrated, and the panel returned HTTP 500 (`relation "update_logs" does not exist`) until `php artisan migrate` ran.
 - The panel's front-end CSS has to be built after a view changes (`npm run build`, run inside the app container on Windows, since the host's Rollup binary is missing).
 - Run artisan and the tests in the app container as the `sail` user (`docker exec -u sail ...`). `docker exec` runs as root by default, and root-owned files in `storage/` are unreadable by the app: the backups page returned HTTP 500 with "Permission denied" until its folder was given to `sail`.
-- The CI workflow (`.github/workflows/ci.yml`) is not in git. Pushing it needs the GitHub `workflow` scope: `gh auth refresh -h github.com -s workflow`, then commit and push.
+- The CI workflow (`.github/workflows/ci.yml`) is not in git. Pushing it needs the GitHub `workflow` scope, which the token did not have on 5 December 2026. Grant it with `gh auth refresh -h github.com -s workflow`, then commit and push.
+- The subject of commit `a0fc87c` (phase 10) starts with a UTF-8 byte-order mark. Git accepts it and the history works, so it stays. Removing it would rewrite `main`, which needs a force push, and that is not done.
 - Nutgram's `middleware()` prepends each entry. When a second pipeline stage is added, check the order in a test (D-038).
 - The PHP-version blocker is resolved (D-024, option A). The openspout override is documented there and has a planned revisit point.
 - Docker Desktop needs virtualization enabled in BIOS on this machine. It was enabled, and the engine now runs. If the engine stops after a restart, check firmware virtualization first (D-034).
