@@ -10,7 +10,7 @@
                 </div>
                 <div class="flex items-baseline justify-between gap-4">
                     <dt class="text-gray-500 dark:text-gray-400">{{ __('settings.account.email') }}</dt>
-                    <dd class="font-medium text-gray-950 dark:text-white" dir="ltr">{{ $user->email }}</dd>
+                    <dd class="font-medium text-gray-950 dark:text-white"><bdi>{{ $user->email }}</bdi></dd>
                 </div>
             </dl>
         </section>
@@ -36,12 +36,12 @@
             <dl class="grid gap-5 text-sm sm:grid-cols-2">
                 <div class="space-y-1">
                     <dt class="text-gray-500 dark:text-gray-400">{{ __('settings.general.owner') }}</dt>
-                    <dd class="font-medium tabular-nums text-gray-950 dark:text-white" dir="ltr">{{ $ownerTelegramId ?? __('settings.not_set') }}</dd>
+                    <dd class="font-medium tabular-nums text-gray-950 dark:text-white"><bdi>{{ $ownerTelegramId ?? __('settings.not_set') }}</bdi></dd>
                 </div>
 
                 <div class="space-y-1">
                     <dt class="text-gray-500 dark:text-gray-400">{{ __('settings.general.time_zone') }}</dt>
-                    <dd class="font-medium text-gray-950 dark:text-white" dir="ltr">{{ $defaultTimeZone }}</dd>
+                    <dd class="font-medium text-gray-950 dark:text-white"><bdi>{{ $defaultTimeZone }}</bdi></dd>
                 </div>
 
                 <div class="space-y-1 sm:col-span-2">

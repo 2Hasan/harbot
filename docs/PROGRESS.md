@@ -125,19 +125,22 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - The global Users page (§12, Pages 5, D-093): every bot's users in one list, with filters for bot, status, tag, and tracking link, a search by name or username, and an export of one bot's users. A row opens the user's page, with its chat, tags, and bans.
 - The Settings page (§12, Pages 10, D-094): the account (name, email, password), the two-factor state with a link to the profile page where it is set up, the owner's Telegram id, the default time zone for new bots, and the reply to an unknown command. Alerts and message retention keep their own pages, linked from Settings.
 - Tests: 319 Pest tests pass (861 assertions). They include 5 for the overview in `tests/Feature/Overview`, 7 for the Users page in `tests/Feature/Users`, and 10 for the Settings page in `tests/Feature/Settings`. Pint passes on 333 files. Larastan level 9 reports no errors.
-- Not done in this phase: a browser check of the screens against §12 (not run here). Two-factor setup and recovery codes are Filament's own screens on the profile page, and were not clicked through.
+- Browser check against §12 (5 December 2026, on localhost, signed in with a test account): the Settings page in light, dark, and phone width; the Users page's empty state and phone width; the profile page; and the two-factor setup dialog, opened and cancelled with nothing saved. The check found two faults, both fixed: the Settings values sat on the wrong side of their labels (`dir="ltr"` on the `<dd>`, now `<bdi>`), and the panel CSS was a stale build, so the new layout classes were missing (rebuilt with `npm run build`).
+- Not covered by the browser check: the Users table with rows, and turning two-factor on end to end. Recovery codes are still untested in the browser.
 
 ## In progress
-- Phase 11 is built and verified. Only the browser check against §12 is left open.
+- Phase 11 is built, verified, and checked in the browser against §12, except the Users table with rows and two-factor turned on end to end.
 
 ## Next
-- A browser check of the panel against §12: light and dark mode, phone width, and the two-factor setup on the profile page. It needs a sign-in with two-factor, so it is for the owner to run or to sign in for.
+- The Users table with data, and two-factor turned on end to end, if they should be checked by hand.
 
 ## Known issues
 - Phase 2 has not been checked against real Telegram. No live bot token was used. Everything runs against a fake transport. Check the webhook end to end with a real bot before relying on it.
 - `getUserProfilePhotos` for the bot's own id is assumed to work. If Telegram returns no photo, the bot mark is shown instead (D-036).
 - Profile photos are stored on the `public` disk. Run `php artisan storage:link` once on each machine.
 - The bot pages in the panel are built but have not been clicked through in the browser yet.
+- A local database has to run every migration. On the development machine, phases 6 to 11 had not been migrated, and the panel returned HTTP 500 (`relation "update_logs" does not exist`) until `php artisan migrate` ran.
+- The panel's front-end CSS has to be built after a view changes (`npm run build`, run inside the app container on Windows, since the host's Rollup binary is missing).
 - The CI workflow (`.github/workflows/ci.yml`) is not in git. Pushing it needs the GitHub `workflow` scope: `gh auth refresh -h github.com -s workflow`, then commit and push.
 - Nutgram's `middleware()` prepends each entry. When a second pipeline stage is added, check the order in a test (D-038).
 - The PHP-version blocker is resolved (D-024, option A). The openspout override is documented there and has a planned revisit point.
