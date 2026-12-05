@@ -30,7 +30,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Tests: 57 Pest tests pass, offline, through a fake Telegram transport (D-042).
 - Quality gates: Pint passes on 88 files, Larastan level 9 passes with the Pest plugin (D-041).
 
-### Phase 3: Plugin core (built, waiting for your review)
+### Phase 3: Plugin core (approved and pushed as `f5c57bd`)
 - Contracts: `BotPlugin`, `HasFreeText`, `HasStartPayload`, `HasSettings`, `HasScheduledTasks`, `HasLifecycle` (§4). The last three are interfaces only; their panels and runtime come in phases 5, 10 and 4.
 - Enforcement at registration: `PluginNutgram` accepts only the plugin's declared commands and callback data with its slug. Other listeners are refused, and a failing plugin is rolled back as a whole (D-043).
 - Every handler run gets a fresh `PluginContext`. Failures are logged without the token, and private chats get a short notice. A callback left unanswered is answered by the system (D-044).
@@ -40,12 +40,22 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - `plugin:make {slug}` creates a working skeleton, and `plugin:build {slug}` packages it into a ZIP with its files at the root.
 - Tests: 87 Pest tests pass, including 30 for this phase. Pint passes on 122 files. Larastan level 9 passes with no errors.
 
+### Phase 4: Plugin upload (built, waiting for your review)
+- Package checks before extraction: a real ZIP, entry, size, and compression-ratio limits, path safety, symbolic links refused, clutter skipped, and the extension whitelist (php, json, md) (§4, D-048).
+- Manifest rules now include `requires`, checked with `composer/semver` against `config/platform.php`. A bug where the command loop overwrote the plugin description was found and fixed.
+- Duplicate rules: a new slug to install, a higher version to update, and no command already owned by another plugin.
+- Verification in a separate process: `plugin:verify` loads the candidate folder and checks its class and its commands() against plugin.json (D-049).
+- Migrations tracked per plugin in `plugin_migrations`, run in one transaction, with the prefix check inside it. An unprefixed table marks an install broken, and an update restores the previous version (D-050).
+- Install, update, and uninstall with rollback at each step, lifecycle hooks, audit entries, and worker restarts (D-051).
+- Commands `plugin:install`, `plugin:update`, and `plugin:uninstall {slug} --drop-data`, plus a Plugins page in the panel that uploads a package (D-052).
+- Tests: 119 Pest tests pass, including 20 package tests with malicious and valid archives, and 12 installer tests. Pint passes on 150 files. Larastan level 9 reports no errors.
+- Not yet built: the panel's per-plugin page, toggles, and settings (phase 5).
+
 ## In progress
-- **Phase 3 is complete and waiting for your approval (§15).** Stop here until you approve it.
+- **Phase 4 is complete and waiting for your approval (§15).** Stop here until you approve it.
 
 ## Next
-- After approval, phase 4: plugin upload (zip checks, validator, isolated `plugin:verify` in a separate process, installer, update with rollback, uninstall, migrations with prefix checks, lifecycle hooks).
-- Enabling a plugin for a bot is possible only through the database until phase 5 adds the panel toggles.
+- After approval, phase 5: per-bot assignment (panel toggles on the bot and plugin pages, `default_enabled`, command sync, plugin settings with the required-settings gate, free-text priority).
 
 ## Known issues
 - Phase 2 has not been checked against real Telegram. No live bot token was used. Everything runs against a fake transport. Check the webhook end to end with a real bot before relying on it.

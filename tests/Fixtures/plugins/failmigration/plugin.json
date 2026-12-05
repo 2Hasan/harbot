@@ -1,0 +1,10 @@
+{
+  "name": "ترحيل فاشل",
+  "slug": "failmigration",
+  "description": "إضافة يفشل ترحيلها الثاني، لاختبار التراجع عن الترحيلات",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Failmigration\\",
+  "main": "FailmigrationPlugin",
+  "commands": {}
+}

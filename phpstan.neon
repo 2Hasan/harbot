@@ -12,4 +12,7 @@ parameters:
         - database
         - routes
         - tests
+    excludePaths:
+        # Deliberately broken PHP, used by the verifier tests (phase 4).
+        - tests/Fixtures/plugins/badsyntax
     tmpDir: storage/framework/cache/phpstan

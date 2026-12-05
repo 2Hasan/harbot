@@ -1,0 +1,12 @@
+{
+  "name": "أوامر لا تطابق",
+  "slug": "badcommands",
+  "description": "إضافة تعلن أمراً في plugin.json وتعيد غيره في الكود، لاختبار المطابقة",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Badcommands\\",
+  "main": "BadcommandsPlugin",
+  "commands": {
+    "ping": "اختبار"
+  }
+}

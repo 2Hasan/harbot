@@ -1,0 +1,10 @@
+{
+  "name": "خطأ في الصياغة",
+  "slug": "badsyntax",
+  "description": "إضافة فيها خطأ في صياغة PHP، لاختبار التحقق المنفصل",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Badsyntax\\",
+  "main": "BadsyntaxPlugin",
+  "commands": {}
+}

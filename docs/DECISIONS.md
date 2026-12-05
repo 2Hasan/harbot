@@ -224,4 +224,34 @@ Every significant technical decision, with a short reason. Newest decisions are 
 - Installed plugins are folders in `storage/plugins/{slug}` (`PLUGINS_PATH`). The registry caches the valid manifests, registers a PSR-4 autoloader per namespace at boot, and writes the `plugins` table on `sync()`. Per-bot assignments are in `bot_plugin`.
 - The temporary `/ping` is removed. The example plugin (`examples/plugins/example`) provides `/ping`, along with `/echo`, `/ask`, `/button`, free text, and a `/start` payload. Tests copy the example or the fixtures into a temporary folder with `usePlugins()`.
 - `plugin:make` creates a skeleton, and `plugin:build` packages a folder into a ZIP with its files at the root. Full upload validation, installation, and migrations come in phase 4.
+
+## D-048 Upload validation and staging
+- The checks run in this order: the file is really a ZIP (finfo), the archive limits (entries, uncompressed bytes, compression ratio), path safety, symbolic links, operating-system clutter skipped, the extension whitelist (php, json, md), a single top folder or the root for plugin.json, the manifest rules, and the duplicate rules.
+- `requires` is a semver constraint, checked against `config/platform.php` with `composer/semver`. A new slug is needed to install. An update needs a higher version. No command may already belong to another plugin.
+- The archive is extracted to `plugins/.staging/{uuid}`, which is removed again if any check fails.
+- Reason: §4 lists these checks, and the archive checks run before any file is written.
+
+## D-049 Verification in a separate process
+- `plugin:verify` runs through Laravel's Process, in a fresh PHP process. It loads the candidate folder, checks that the class implements BotPlugin, and compares `commands()` with plugin.json.
+- Autoloaders are keyed by folder and prepended. In testing, an update verified against the installed copy's autoloader, so the candidate's own folder must win.
+- Reason: §4 requires a separate process, so a syntax error or a class clash cannot take down the panel request.
+
+## D-050 Migrations: tracking and the prefix rule
+- A plugin's migrations are tracked in `plugin_migrations`, apart from the system's migrations. One run is one transaction (D-004). The prefix check runs inside that transaction, so a stray table is rolled back with the rest.
+- On a fresh install, an unprefixed table marks the plugin broken and keeps its folder, so it can be inspected and removed (D-011). On an update, the previous version is restored instead.
+- Table names are read unqualified, because PostgreSQL otherwise returns them as `public.name`, which breaks the prefix check.
+- `PluginTable` adds the prefix `plugin_{slug}_` to every table name.
+- Reason: §4 and D-011. The transaction makes the rollback clean on PostgreSQL.
+
+## D-051 Install, update, and removal
+- Install: the folder moves into place, the row is written, the migrations run, the `installed()` hook fires, and the audit log records it. A failed install removes the folder, and restores the previous status of a removed plugin.
+- Update: the old folder moves to `plugins/.backups` until the new one migrates. A failure restores the old folder. After success, `updated()` fires, enabled bots get their commands synced, and the backup is deleted.
+- Removal: the plugin is disabled on every bot, and `uninstalling()` fires. Without the data option, tables and migration records stay, and the status becomes removed. With it, the migrations are rolled back, the assignments and the row are deleted, and the bots are synced.
+- Lifecycle hooks that throw are logged and do not undo the operation. Workers restart through `horizon:terminate`, unless `PLUGINS_RESTART_WORKERS` is false (D-007).
+- Reason: §4 spells out each path. Hook errors are logged because a plugin's own bug should not block the owner's installs.
+
+## D-052 Panel upload
+- The Plugins page uploads a package. It installs the plugin, or updates it when the slug is already installed. The removal action asks whether to drop the data.
+- The plugin page with its settings and the per-bot toggles arrive in phase 5.
+- Reason: §4 describes the upload, and the same installer serves the panel and the `plugin:*` commands.
 - Reason: §15 puts the example and the registry in phase 3, and the upload path in phase 4. Keeping the example in the repository gives a working reference without any install step.

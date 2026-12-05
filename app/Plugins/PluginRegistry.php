@@ -34,7 +34,7 @@ final class PluginRegistry
     }
 
     /**
-     * Drops the cached list after a plugin changes on disk. Called by the plugin commands.
+     * Drops the cached list after a plugin changes on disk, and the loaded instances with it.
      */
     public function forget(): void
     {
@@ -43,32 +43,42 @@ final class PluginRegistry
     }
 
     /**
-     * Registers a PSR-4 autoloader for each plugin namespace, pointing at its src/ folder (§4, runtime loading).
+     * Registers a PSR-4 autoloader for each installed plugin namespace (§4, runtime loading).
      */
     public function registerAutoloaders(): void
     {
         foreach ($this->manifests() as $manifest) {
-            if (isset(self::$autoloaded[$manifest->namespace])) {
-                continue;
+            $this->autoload($manifest);
+        }
+    }
+
+    /**
+     * Registers the autoloader of one plugin's namespace. A namespace is registered once per process.
+     */
+    public function autoload(PluginManifest $manifest): void
+    {
+        // Keyed by folder, not by namespace: verifying an update must load the new folder, not the installed one.
+        if (isset(self::$autoloaded[$manifest->path])) {
+            return;
+        }
+
+        self::$autoloaded[$manifest->path] = true;
+
+        $namespace = $manifest->namespace;
+        $source = $manifest->path.DIRECTORY_SEPARATOR.'src';
+
+        // Prepended, so this folder is searched before any autoloader registered earlier for the same namespace.
+        spl_autoload_register(function (string $class) use ($namespace, $source): void {
+            if (! str_starts_with($class, $namespace)) {
+                return;
             }
 
-            self::$autoloaded[$manifest->namespace] = true;
+            $file = $source.DIRECTORY_SEPARATOR.str_replace('\\', DIRECTORY_SEPARATOR, substr($class, strlen($namespace))).'.php';
 
-            $namespace = $manifest->namespace;
-            $source = $manifest->path.DIRECTORY_SEPARATOR.'src';
-
-            spl_autoload_register(function (string $class) use ($namespace, $source): void {
-                if (! str_starts_with($class, $namespace)) {
-                    return;
-                }
-
-                $file = $source.DIRECTORY_SEPARATOR.str_replace('\\', DIRECTORY_SEPARATOR, substr($class, strlen($namespace))).'.php';
-
-                if (is_file($file)) {
-                    require $file;
-                }
-            });
-        }
+            if (is_file($file)) {
+                require $file;
+            }
+        }, true, true);
     }
 
     /**
@@ -81,6 +91,8 @@ final class PluginRegistry
         if (isset($this->instances[$manifest->slug])) {
             return $this->instances[$manifest->slug];
         }
+
+        $this->autoload($manifest);
 
         $class = $manifest->className();
 

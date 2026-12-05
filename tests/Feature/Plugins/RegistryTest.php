@@ -39,6 +39,7 @@ function registryManifest(array $overrides = []): array
         'slug' => 'testone',
         'description' => 'وصف',
         'version' => '1.0.0',
+        'requires' => '^1.0',
         'namespace' => 'Plugins\\Testone\\',
         'main' => 'TestonePlugin',
         'commands' => ['go' => 'يعمل'],

@@ -1,0 +1,10 @@
+{
+  "name": "جداول بالبادئة",
+  "slug": "withmigration",
+  "description": "إضافة تنشئ جدولاً بالبادئة الصحيحة، لاختبار الترحيلات",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Withmigration\\",
+  "main": "WithmigrationPlugin",
+  "commands": {}
+}

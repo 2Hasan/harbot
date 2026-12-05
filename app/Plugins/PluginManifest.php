@@ -2,11 +2,13 @@
 
 namespace App\Plugins;
 
+use Composer\Semver\Semver;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
- * A plugin's plugin.json, read and checked (§4). Phase 4 adds the full upload validation (zip checks,
- * versions, duplicates). Here the checks are the ones the runtime depends on.
+ * A plugin's plugin.json, read and checked (§4). The checks here are the ones the runtime depends on.
+ * The upload checks (archive limits, path safety, duplicates) are in the packager.
  */
 final readonly class PluginManifest
 {
@@ -18,6 +20,7 @@ final readonly class PluginManifest
         public string $name,
         public string $description,
         public string $version,
+        public string $requires,
         public string $namespace,
         public string $main,
         public string $path,
@@ -76,6 +79,18 @@ final readonly class PluginManifest
             throw PluginException::invalidManifest($directory, 'version must be semver, such as 1.0.0');
         }
 
+        $requires = self::text($json, 'requires', $directory);
+
+        try {
+            $satisfied = Semver::satisfies(config()->string('platform.version'), $requires);
+        } catch (Throwable) {
+            throw PluginException::invalidManifest($directory, sprintf('requires "%s" is not a valid version constraint', $requires));
+        }
+
+        if (! $satisfied) {
+            throw PluginException::invalidManifest($directory, sprintf('requires "%s", which this platform version does not satisfy', $requires));
+        }
+
         // The namespace must match the slug, so two plugins can never share one (§4).
         $namespace = self::text($json, 'namespace', $directory);
 
@@ -97,7 +112,7 @@ final readonly class PluginManifest
 
         $declared = [];
 
-        foreach ($commands as $command => $description) {
+        foreach ($commands as $command => $commandDescription) {
             if (! is_string($command) || preg_match('/^[a-z0-9_]{1,32}$/', $command) !== 1) {
                 throw PluginException::invalidManifest($directory, 'each command name must be 1 to 32 lowercase letters, digits, or underscores');
             }
@@ -106,11 +121,11 @@ final readonly class PluginManifest
                 throw PluginException::reservedCommand($command);
             }
 
-            if (! is_string($description) || mb_strlen($description) < 1 || mb_strlen($description) > 256) {
+            if (! is_string($commandDescription) || mb_strlen($commandDescription) < 1 || mb_strlen($commandDescription) > 256) {
                 throw PluginException::invalidManifest($directory, sprintf('the description of /%s must be 1 to 256 characters', $command));
             }
 
-            $declared[$command] = $description;
+            $declared[$command] = $commandDescription;
         }
 
         return new self(
@@ -118,6 +133,7 @@ final readonly class PluginManifest
             name: $name,
             description: $description,
             version: $version,
+            requires: $requires,
             namespace: $namespace,
             main: $main,
             path: $directory,

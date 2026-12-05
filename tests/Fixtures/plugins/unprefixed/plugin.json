@@ -1,0 +1,10 @@
+{
+  "name": "جدول بلا بادئة",
+  "slug": "unprefixed",
+  "description": "إضافة تنشئ جدولاً بدون البادئة، لاختبار الرفض",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Unprefixed\\",
+  "main": "UnprefixedPlugin",
+  "commands": {}
+}

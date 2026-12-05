@@ -26,6 +26,7 @@ class Plugin extends Model
         'description',
         'path',
         'status',
+        'broken_reason',
     ];
 
     /**
