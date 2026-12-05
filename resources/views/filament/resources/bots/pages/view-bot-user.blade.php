@@ -65,7 +65,7 @@
                             @endif
 
                             @if ($message->text !== null && $message->text !== '')
-                                <p class="whitespace-pre-line break-words">{{ $message->text }}</p>
+                                <p dir="auto" class="whitespace-pre-line break-words">{{ $message->text }}</p>
                             @endif
 
                             <p class="mt-1 flex flex-wrap gap-x-2 text-xs text-gray-500">

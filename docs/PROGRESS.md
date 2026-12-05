@@ -57,7 +57,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Plugin settings per bot, with secrets encrypted and never shown in a form. `PluginContext::setting()` reads them (D-054).
 - Bot page: the plugin table with the toggle, the settings form, and the free-text switch and priority. Plugin page: the README and the bots table with a toggle per bot (D-055, D-056).
 - Tests: 132 Pest tests pass, including 10 for assignments and 3 for the panel tables and pages. Pint passes on 158 files. Larastan level 9 reports no errors.
-- Browser check on 5 December 2026: the bot list, its create form, and the empty state render. The bot page, its tabs, and the plugin toggle need a bot, so they have not been clicked through.
+- Browser check on 5 December 2026: the bot list, its create form, and the empty state render. With demo data (see Known issues), the bot page, its users and tracking-links tabs, and the simulator render. The plugin toggle has not been clicked through, since no plugin is installed.
 
 ### Phase 6: Users and conversations (approved and pushed as `1722f7e`)
 - Six tables from §10: `telegram_users`, `bot_user`, `chats`, `messages` (with a full-text index on `search_text`), `tags`, and `bot_user_tag` (D-057).
@@ -69,7 +69,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Messages are kept 90 days by default, set in the panel. `messages:prune` runs daily from the scheduler (D-062).
 - Panel: a users tab on the bot page, and a user page with the conversation, search, reply, ban and unban, and tags. Retention is set on its own page (D-063, D-064).
 - Tests: 167 Pest tests pass, including 35 for this phase. Pint passes on 198 files. Larastan level 9 reports no errors.
-- Browser check on 5 December 2026: the users tab and user page need a bot with users, so they have not been clicked through. Not checked against live Telegram. The scheduler has to run (`schedule:run` each minute, or `schedule:work`).
+- Browser check on 5 December 2026, with demo data: the user page shows the conversation, the tags, and the source, and the users list shows all three users. The message text now sets `dir="auto"`, so an English message no longer moves its question mark to the wrong side of an Arabic bubble. Not checked against live Telegram. The scheduler has to run (`schedule:run` each minute, or `schedule:work`).
 
 ### Phase 7: Operations (approved and pushed as `acabe95`)
 - Flood control per bot: a limit (default 20 a minute) and a cooldown (default 60 seconds), kept on Laravel's Redis rate limiter. An ignored message is recorded and marked. The user is told once, in a private chat. The owner is exempt. Repeat offenders are counted and shown in the users table (D-065).
@@ -138,7 +138,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Phase 2 has not been checked against real Telegram. No live bot token was used. Everything runs against a fake transport. Check the webhook end to end with a real bot before relying on it.
 - `getUserProfilePhotos` for the bot's own id is assumed to work. If Telegram returns no photo, the bot mark is shown instead (D-036).
 - Profile photos are stored on the `public` disk. Run `php artisan storage:link` once on each machine.
-- The bot pages in the panel are built but have not been clicked through in the browser yet.
+- The local database has demo data for browser checks: a bot named "Demo bot" (Telegram id 900100, fake token), three users, two tags, and a tracking link. It was added on 5 December 2026. Deleting it on the Bots page is a soft delete, and its data stays. A force delete removes its users, tags, chats, and messages, since those tables cascade.
 - A local database has to run every migration. On the development machine, phases 6 to 11 had not been migrated, and the panel returned HTTP 500 (`relation "update_logs" does not exist`) until `php artisan migrate` ran.
 - The panel's front-end CSS has to be built after a view changes (`npm run build`, run inside the app container on Windows, since the host's Rollup binary is missing).
 - Run artisan and the tests in the app container as the `sail` user (`docker exec -u sail ...`). `docker exec` runs as root by default, and root-owned files in `storage/` are unreadable by the app: the backups page returned HTTP 500 with "Permission denied" until its folder was given to `sail`.
