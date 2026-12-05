@@ -1,0 +1,12 @@
+{
+  "name": "إعدادات",
+  "slug": "settingsplug",
+  "description": "إضافة لها إعدادات إلزامية وسرّ، لاختبار التفعيل والإعدادات",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Settingsplug\\",
+  "main": "SettingsplugPlugin",
+  "commands": {
+    "greet": "يرد بالترحيب"
+  }
+}

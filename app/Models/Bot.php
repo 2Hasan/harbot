@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Design\BotMark;
 use App\Enums\BotStatus;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -71,6 +72,18 @@ class Bot extends Model
             'webhook_last_error_at' => 'datetime',
             'webhook_checked_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Every installed plugin with its assignment for this bot (§4, per-bot assignment).
+     *
+     * @return BelongsToMany<Plugin, $this>
+     */
+    public function plugins(): BelongsToMany
+    {
+        return $this->belongsToMany(Plugin::class, 'bot_plugin', 'bot_id', 'plugin_id')
+            ->withPivot(['enabled', 'free_text', 'free_text_priority'])
+            ->withTimestamps();
     }
 
     /**

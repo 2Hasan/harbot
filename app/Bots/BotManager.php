@@ -5,6 +5,7 @@ namespace App\Bots;
 use App\Audit\AuditLogger;
 use App\Enums\BotStatus;
 use App\Models\Bot;
+use App\Plugins\PluginAssignments;
 use App\Telegram\BotCommands;
 use App\Telegram\TelegramApi;
 use App\Telegram\TelegramApiException;
@@ -23,6 +24,7 @@ final class BotManager
         private readonly TelegramApi $api,
         private readonly AuditLogger $audit,
         private readonly BotCommands $commands,
+        private readonly PluginAssignments $assignments,
     ) {}
 
     /**
@@ -53,6 +55,7 @@ final class BotManager
 
         $this->audit->record('bot.added', $bot, ['username' => $identity->username]);
         $this->syncPhoto($bot);
+        $this->assignments->ensureFor($bot);
 
         return $bot;
     }

@@ -254,4 +254,23 @@ Every significant technical decision, with a short reason. Newest decisions are 
 - The Plugins page uploads a package. It installs the plugin, or updates it when the slug is already installed. The removal action asks whether to drop the data.
 - The plugin page with its settings and the per-bot toggles arrive in phase 5.
 - Reason: §4 describes the upload, and the same installer serves the panel and the `plugin:*` commands.
+
+## D-053 Per-bot assignments and their rules
+- Every bot has a row in `bot_plugin` for every installed plugin. A new bot gets the rows at creation, and a default-enabled plugin starts on only when its required settings can already be filled. A newly installed plugin gets rows on the existing bots, off. The owner is asked, in a notification, whether to enable it on all current bots.
+- Enabling is refused while a required setting is empty, and when the bot would pass 100 commands (the two built-in commands included). Each enable, disable, or settings change sets the bot's command menu again (`syncCommands`). Enabling calls `enabledFor()`, and disabling calls `disabledFor()`. A hook that throws is logged.
+- Reason: §4 names these rules, and Telegram itself refuses more than 100 commands for a bot.
+
+## D-054 Plugin settings and secrets
+- A plugin's settings are stored per bot, as JSON in `bot_plugin.settings`. A secret value is encrypted with `Crypt`, and its key is listed under `__secret_keys`. An empty secret in the form keeps the stored value, and secrets are never shown in a form.
+- `PluginContext::setting()` reads the bot's value, and decrypts a secret. A value that cannot be decrypted (for example after an APP_KEY change) reads as null and is logged.
+- Reason: §4 requires secrets to be encrypted and masked.
+
+## D-055 Panel: the bot page and the plugin page
+- The bot page lists its installed plugins, with the toggle, the settings form (built from `settings()`), and the free-text switch and priority. The plugin page shows the README (as Markdown) and the bots the plugin runs on, with a toggle per bot.
+- Both tables read the assignment through the model, so the booleans come back as real booleans. PostgreSQL returns pivot booleans in a form that does not cast.
+- Reason: §4 describes both pages. The tests render the tables and toggle a plugin from the bot page.
+
+## D-056 Free-text routing rules in the panel
+- Only a plugin that implements `HasFreeText` can be given free text. The priority is clamped to 0 to 999, and lower numbers are offered free text first. Ties are broken by slug.
+- Reason: §4 sets the order of the chain, and the panel is where the owner sets it.
 - Reason: §15 puts the example and the registry in phase 3, and the upload path in phase 4. Keeping the example in the repository gives a working reference without any install step.

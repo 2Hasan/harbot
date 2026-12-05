@@ -29,6 +29,7 @@ final class PluginInstaller
         private readonly PluginRegistry $registry,
         private readonly AuditLogger $audit,
         private readonly BotManager $bots,
+        private readonly PluginAssignments $assignments,
     ) {}
 
     /**
@@ -84,6 +85,7 @@ final class PluginInstaller
         }
 
         $this->refresh();
+        $this->assignments->ensureForPlugin($plugin);
         $this->hook($staged->slug, 'installed');
         $this->audit->record('plugin.installed', $plugin, ['version' => $plugin->version]);
         $this->restartWorkers();

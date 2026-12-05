@@ -34,6 +34,21 @@ final class PluginRegistry
     }
 
     /**
+     * The plugin's README.md, or null when it has none (§4, the plugin page).
+     */
+    public function readme(string $slug): ?string
+    {
+        $manifest = $this->manifest($slug);
+        $file = $manifest === null ? null : $manifest->path.DIRECTORY_SEPARATOR.'README.md';
+
+        if ($file === null || ! is_file($file)) {
+            return null;
+        }
+
+        return (string) file_get_contents($file);
+    }
+
+    /**
      * Drops the cached list after a plugin changes on disk, and the loaded instances with it.
      */
     public function forget(): void

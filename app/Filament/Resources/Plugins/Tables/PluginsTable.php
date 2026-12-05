@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Plugins\Tables;
 
+use App\Filament\Resources\Plugins\PluginResource;
 use App\Models\Plugin;
 use App\Plugins\PackageException;
 use App\Plugins\PluginInstaller;
@@ -36,6 +37,7 @@ class PluginsTable
                     ->limit(60)
                     ->placeholder('—'),
             ])
+            ->recordUrl(fn (Plugin $record): string => PluginResource::getUrl('view', ['record' => $record]))
             ->recordActions([
                 Action::make('uninstall')
                     ->label(__('plugins.panel.uninstall'))

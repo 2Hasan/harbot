@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -28,6 +29,18 @@ class Plugin extends Model
         'status',
         'broken_reason',
     ];
+
+    /**
+     * The bots this plugin is assigned to, with the assignment's flags (§4, per-bot assignment).
+     *
+     * @return BelongsToMany<Bot, $this>
+     */
+    public function bots(): BelongsToMany
+    {
+        return $this->belongsToMany(Bot::class, 'bot_plugin', 'plugin_id', 'bot_id')
+            ->withPivot(['enabled', 'free_text', 'free_text_priority'])
+            ->withTimestamps();
+    }
 
     /**
      * @return HasMany<PluginAssignment, $this>

@@ -40,7 +40,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - `plugin:make {slug}` creates a working skeleton, and `plugin:build {slug}` packages it into a ZIP with its files at the root.
 - Tests: 87 Pest tests pass, including 30 for this phase. Pint passes on 122 files. Larastan level 9 passes with no errors.
 
-### Phase 4: Plugin upload (built, waiting for your review)
+### Phase 4: Plugin upload (approved and pushed as `9ff6c87`)
 - Package checks before extraction: a real ZIP, entry, size, and compression-ratio limits, path safety, symbolic links refused, clutter skipped, and the extension whitelist (php, json, md) (§4, D-048).
 - Manifest rules now include `requires`, checked with `composer/semver` against `config/platform.php`. A bug where the command loop overwrote the plugin description was found and fixed.
 - Duplicate rules: a new slug to install, a higher version to update, and no command already owned by another plugin.
@@ -51,11 +51,19 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Tests: 119 Pest tests pass, including 20 package tests with malicious and valid archives, and 12 installer tests. Pint passes on 150 files. Larastan level 9 reports no errors.
 - Not yet built: the panel's per-plugin page, toggles, and settings (phase 5).
 
+### Phase 5: Per-bot assignment (built, waiting for your review)
+- Every bot has a row for every installed plugin. A new bot gets them at creation, and a default-enabled plugin starts on only when its required settings can be filled. A new plugin is off on existing bots, and the owner is asked in a notification whether to enable it on all of them (§4, D-053).
+- Enabling is refused while a required setting is empty, and when the bot would pass 100 commands. Every enable, disable, and settings change sets the bot's command menu again (D-053).
+- Plugin settings per bot, with secrets encrypted and never shown in a form. `PluginContext::setting()` reads them (D-054).
+- Bot page: the plugin table with the toggle, the settings form, and the free-text switch and priority. Plugin page: the README and the bots table with a toggle per bot (D-055, D-056).
+- Tests: 132 Pest tests pass, including 10 for assignments and 3 for the panel tables and pages. Pint passes on 158 files. Larastan level 9 reports no errors.
+- Not yet checked in a browser. The panel tests render the pages and toggle a plugin, but nothing has been clicked through by hand.
+
 ## In progress
-- **Phase 4 is complete and waiting for your approval (§15).** Stop here until you approve it.
+- **Phase 5 is complete and waiting for your approval (§15).** Stop here until you approve it.
 
 ## Next
-- After approval, phase 5: per-bot assignment (panel toggles on the bot and plugin pages, `default_enabled`, command sync, plugin settings with the required-settings gate, free-text priority).
+- After approval, phase 6: users and conversations (user tracking, message capture from every source, Arabic search normalization, users tab, user page, chat view, reply from the panel, bans, tags, retention).
 
 ## Known issues
 - Phase 2 has not been checked against real Telegram. No live bot token was used. Everything runs against a fake transport. Check the webhook end to end with a real bot before relying on it.

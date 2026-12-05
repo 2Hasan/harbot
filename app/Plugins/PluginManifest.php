@@ -25,6 +25,7 @@ final readonly class PluginManifest
         public string $main,
         public string $path,
         public array $commands,
+        public bool $defaultEnabled = false,
     ) {}
 
     public function className(): string
@@ -128,6 +129,8 @@ final readonly class PluginManifest
             $declared[$command] = $commandDescription;
         }
 
+        $defaultEnabled = ($json['default_enabled'] ?? false) === true;
+
         return new self(
             slug: $slug,
             name: $name,
@@ -138,6 +141,7 @@ final readonly class PluginManifest
             main: $main,
             path: $directory,
             commands: $declared,
+            defaultEnabled: $defaultEnabled,
         );
     }
 

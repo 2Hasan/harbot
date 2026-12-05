@@ -6,6 +6,7 @@ use App\Filament\Resources\Bots\Pages\CreateBot;
 use App\Filament\Resources\Bots\Pages\EditBot;
 use App\Filament\Resources\Bots\Pages\ListBots;
 use App\Filament\Resources\Bots\Pages\ViewBot;
+use App\Filament\Resources\Bots\RelationManagers\PluginsRelationManager;
 use App\Filament\Resources\Bots\Schemas\BotForm;
 use App\Filament\Resources\Bots\Schemas\BotInfolist;
 use App\Filament\Resources\Bots\Tables\BotsTable;
@@ -57,7 +58,7 @@ class BotResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            PluginsRelationManager::class,
         ];
     }
 

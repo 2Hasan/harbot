@@ -48,6 +48,14 @@ final class PluginContext
     }
 
     /**
+     * A setting the owner filled in for this bot. A secret comes back decrypted. The default is used when it is not set.
+     */
+    public function setting(string $key, mixed $default = null): mixed
+    {
+        return app(PluginAssignments::class)->setting($this->bot, $this->slug, $key) ?? $default;
+    }
+
+    /**
      * Writes to the log with the bot and the plugin attached.
      *
      * @param  array<string, mixed>  $context
