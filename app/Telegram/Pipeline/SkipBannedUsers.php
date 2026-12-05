@@ -7,6 +7,7 @@ use App\Models\Bot;
 use App\Models\BotUser;
 use App\Models\TelegramUser;
 use App\Plugins\PluginNutgram;
+use App\Telegram\Updates\UpdateTrace;
 use SergiX44\Nutgram\Nutgram;
 
 /**
@@ -22,6 +23,8 @@ final class SkipBannedUsers
         $from = $nutgram->user();
 
         if ($nutgram instanceof PluginNutgram && $from !== null && $this->isBanned($nutgram->bot(), $from->id)) {
+            app(UpdateTrace::class)->skippedFor('banned');
+
             return;
         }
 

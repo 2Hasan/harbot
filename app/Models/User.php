@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Audit\AuditLogger;
 use Database\Factories\UserFactory;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
@@ -25,6 +26,26 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, InteractsWithAppAuthentication, InteractsWithAppAuthenticationRecovery, Notifiable;
+
+    /**
+     * Changes to two-factor sign-in are audited (§8). The secret and the recovery codes are never written to the log.
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (User $user): void {
+            $audit = app(AuditLogger::class);
+
+            if ($user->wasChanged('app_authentication_secret')) {
+                $audit->record($user->app_authentication_secret === null ? 'user.two_factor_disabled' : 'user.two_factor_enabled', $user);
+
+                return;
+            }
+
+            if ($user->wasChanged('app_authentication_recovery_codes')) {
+                $audit->record('user.recovery_codes_regenerated', $user);
+            }
+        });
+    }
 
     public function canAccessPanel(Panel $panel): bool
     {

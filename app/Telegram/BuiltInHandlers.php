@@ -9,6 +9,7 @@ use App\Plugins\PluginCall;
 use App\Plugins\PluginContext;
 use App\Plugins\PluginNutgram;
 use App\Plugins\PluginRegistry;
+use App\Telegram\Updates\UpdateTrace;
 use Illuminate\Support\Str;
 
 /**
@@ -39,6 +40,7 @@ final class BuiltInHandlers
 
         $nutgram->onCommand('help', function () use ($nutgram): void {
             $nutgram->sendMessage($this->helpText($nutgram));
+            app(UpdateTrace::class)->handledBy('system');
         });
 
         $nutgram->fallback(function () use ($nutgram, $bot): void {
@@ -65,6 +67,7 @@ final class BuiltInHandlers
         if (str_starts_with($text, '/')) {
             if (PluginCall::isPrivateChat($nutgram)) {
                 $nutgram->sendMessage(__('telegram.replies.unknown_command'));
+                app(UpdateTrace::class)->handledBy('system');
             }
 
             return;
@@ -107,6 +110,7 @@ final class BuiltInHandlers
         }
 
         $nutgram->sendMessage(__('telegram.replies.start'));
+        app(UpdateTrace::class)->handledBy('system');
     }
 
     /**

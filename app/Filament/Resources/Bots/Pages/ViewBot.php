@@ -5,6 +5,9 @@ namespace App\Filament\Resources\Bots\Pages;
 use App\Bots\BotException;
 use App\Bots\BotManager;
 use App\Enums\BotStatus;
+use App\Filament\Charts\BotActiveUsersChart;
+use App\Filament\Charts\BotCommandsChart;
+use App\Filament\Charts\BotMessagesChart;
 use App\Filament\Resources\Bots\BotResource;
 use App\Models\Bot;
 use App\Operations\BotOperations;
@@ -23,6 +26,23 @@ use InvalidArgumentException;
 class ViewBot extends ViewRecord
 {
     protected static string $resource = BotResource::class;
+
+    /**
+     * The bot's statistics (§8): messages, active users, and command executions, for a period the operator chooses.
+     *
+     * @return array<mixed>
+     */
+    protected function getFooterWidgets(): array
+    {
+        /** @var Bot $bot */
+        $bot = $this->getRecord();
+
+        return [
+            BotMessagesChart::make(['record' => $bot]),
+            BotActiveUsersChart::make(['record' => $bot]),
+            BotCommandsChart::make(['record' => $bot]),
+        ];
+    }
 
     /**
      * Every lifecycle action of §3, shown only when it applies to the bot's current state.

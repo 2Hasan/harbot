@@ -410,3 +410,30 @@ Every significant technical decision, with a short reason. Newest decisions are 
 - A bare <, >, or & in the text is refused, since Telegram needs them escaped. Length is counted in UTF-16 units, as Telegram counts it: 4096 characters for text, 1024 for a photo's caption.
 - The preview rebuilds only the allowed tags, with escaped attribute values, so the preview page never shows markup outside that set.
 - Buttons: up to eight, one per row, text up to 64 characters, and http or https links only.
+
+## D-081 Update log and the per-update trace (phase 9)
+- Every update the job reads is logged once, after it runs: bot, Telegram chat and user ids, plugin, command, result, note, duration, and any error. The error message and the stack trace are redacted and the trace is capped at 8000 characters.
+- While an update runs, the parts that decide its result are written to `UpdateTrace`, which is reset for each update. The pipeline records a skip with its reason (banned, edited, flood, maintenance). `PluginCall` records a handled update or a failure with the plugin's name. The built-in replies record `system`.
+- A command or button counts as handled once its handler has run, whatever the handler returns. Free text counts as handled only when the plugin returns `true`, because the router passes free text on to the next plugin otherwise.
+- The command is stored without the bot mention and the arguments: `/PING@harbot extra` is `/ping`. Anything that is not a command is `(text)`, `(button)`, or `(event)`.
+- Logs are kept 30 days (`platform.update_log.retention_days`). `Prunable` removes them, and `model:prune` runs daily.
+
+## D-082 Daily rollups (phase 9)
+- `stats:rollup` runs each morning at 00:10 and rebuilds the last three completed days. Each day is rebuilt in one transaction, so running it again changes nothing.
+- Command figures count updates a plugin or a built-in handler took (handled or failed): executions, errors, and the average and 95th-percentile duration, per bot, plugin, and command. Bot figures count incoming and outgoing messages, the users who wrote that day, and new users.
+- The charts read the rollups for completed days, and count today from the live data, so they are never a day behind. The rollups are kept indefinitely, because each day is small.
+- Judgement call: days are counted in `platform.stats.time_zone`, which is Asia/Bahrain, and not in UTC, because the operator works in that zone. The setting can change it.
+
+## D-083 System health (phase 9)
+- The checks are: Horizon (at least one running master), the scheduler (a heartbeat within three minutes, written every minute by a scheduled closure, and failing when it has never run), Redis, the database, disk space (warning below 15% free, failing below 5%), failed jobs (warning when any), the last successful backup (warning when none has succeeded, warning after 26 hours, failing after 48), and each active bot's webhook (failing on a Telegram error in the last day, warning above 100 waiting updates).
+- The backup time is recorded by Spatie's `BackupWasSuccessful` event, so the check needs no file scan.
+- `health:check` runs every five minutes. The results are cached for the panel. Each failing check raises one grouped alert of the new kind `health`, so repeated failures do not flood the owner.
+
+## D-084 Audit coverage (phase 9)
+- Changes to two-factor sign-in are audited from the user model: enabling it (`user.two_factor_enabled`), disabling it (`user.two_factor_disabled`), and regenerating the recovery codes (`user.recovery_codes_regenerated`). The secret and the codes are never written, and the entry holds no details.
+- The other actions named in §8 were already recorded by the phases that own them. Exports are recorded in phase 10.
+
+## D-085 Insight pages (phase 9)
+- The update log and the audit log are read-only resources in the "السجلات" group. The update log filters by bot, plugin, result, and date. The audit log filters by action, target type, and date. Neither page can create, edit, or delete.
+- Charts sit at the foot of the bot page (messages, active users, executions and errors) and of the plugin page (executions and errors across bots), with a 7, 30, or 90 day period. They live in `App\Filament\Charts`, outside the discovery path, so the dashboard does not pick them up by itself.
+- The system health page shows every check with its state and when it last ran, a button to run the checks now, and a link to Horizon.

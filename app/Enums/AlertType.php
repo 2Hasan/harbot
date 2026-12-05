@@ -14,6 +14,7 @@ enum AlertType: string
     case Backup = 'backup';
     case PluginLifecycle = 'plugin_lifecycle';
     case Broadcast = 'broadcast';
+    case Health = 'health';
 
     public function label(): string
     {

@@ -2,6 +2,7 @@
 
 namespace App\Telegram\Pipeline;
 
+use App\Telegram\Updates\UpdateTrace;
 use SergiX44\Nutgram\Nutgram;
 use SergiX44\Nutgram\Telegram\Properties\UpdateType;
 
@@ -14,6 +15,8 @@ final class SkipEditedMessages
     public function __invoke(Nutgram $bot, callable $next): void
     {
         if ($bot->update()?->getType() === UpdateType::EDITED_MESSAGE) {
+            app(UpdateTrace::class)->skippedFor('edited');
+
             return;
         }
 

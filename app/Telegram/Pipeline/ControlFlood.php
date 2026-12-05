@@ -9,6 +9,7 @@ use App\Operations\RateLimitRecord;
 use App\Plugins\PluginCall;
 use App\Plugins\PluginNutgram;
 use App\Telegram\Redact;
+use App\Telegram\Updates\UpdateTrace;
 use Illuminate\Support\Facades\Log;
 use SergiX44\Nutgram\Nutgram;
 use Throwable;
@@ -45,6 +46,8 @@ final class ControlFlood
 
             return;
         }
+
+        app(UpdateTrace::class)->skippedFor('flood');
 
         $this->records->mark($bot, $nutgram->update()?->toArray() ?? []);
 

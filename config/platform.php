@@ -51,4 +51,22 @@ return [
         'stuck_after_minutes' => 15,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Insight (§8)
+    |--------------------------------------------------------------------------
+    |
+    | Update logs are pruned after the retention period. Statistics count days in the time zone below,
+    | so a day starts at local midnight for the operator and not at midnight UTC.
+    |
+    */
+
+    'update_log' => [
+        'retention_days' => 30,
+    ],
+
+    'stats' => [
+        'time_zone' => 'Asia/Bahrain',
+    ],
+
 ];

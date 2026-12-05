@@ -84,7 +84,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Not yet checked in a browser, and not against live Telegram. Health check, broadcast, and scheduled-task alerts come with phases 8 to 10. The overview that shows fallback alerts is phase 11.
 - The image needs `WWWUSER` and `WWWGROUP` set. Both are 1000 in `.env.example`.
 
-### Phase 8: Broadcasts (built, waiting for your review)
+### Phase 8: Broadcasts (approved and pushed as `c6d2c56`)
 - Composer: text in Telegram HTML (checked before sending: allowed tags, escaped `<`, `>`, `&`, link schemes, length in UTF-16 units), an optional photo, up to eight URL buttons, and a live preview (D-080).
 - Audience: active users with a private chat with the bot, filtered by last seen, language, and included or excluded tags. The count is shown before sending (D-074).
 - Recipients are copied when sending starts, so a running broadcast does not change with the audience (D-074).
@@ -96,11 +96,21 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Tests: 245 Pest tests pass, including 42 for this phase. Pint passes on 251 files. Larastan level 9 reports no errors.
 - Not yet checked in a browser, and not against live Telegram. The scheduler has to run every minute for scheduled broadcasts to start.
 
+### Phase 9: Insight (built and tested, pushed with the next commit)
+- Update log: every update the bot processes is logged once, with its bot, chat and user, plugin, command, result (handled, unhandled, failed, or skipped with a reason), duration, and any error with its stack trace. The error and trace never contain the token. Logs are kept 30 days and pruned by `model:prune` (D-081).
+- Statistics: `stats:rollup` each morning rebuilds the last three completed days into `command_stats_daily` and `bot_stats_daily`, in the statistics time zone. Charts count today from the live data (D-082).
+- Charts at the foot of the bot page (messages, active users, executions and errors) and the plugin page (executions and errors across bots), with 7, 30, and 90 day periods (D-085).
+- Audit log: read-only, filterable by action, target type, and date. Changes to two-factor sign-in are now audited too, without the secret (D-084).
+- System health: Horizon, the scheduler heartbeat, Redis, the database, disk space, failed jobs, the last backup, and each active bot's webhook. `health:check` runs every five minutes and raises one grouped alert for each failing check (D-083).
+- Tests: 265 Pest tests pass, including 20 for this phase. Pint passes on 283 files. Larastan level 9 reports no errors.
+- Not yet checked in a browser, and not against live Telegram. The scheduler has to run every minute for the heartbeat, the statistics, and the health checks to work.
+
 ## In progress
-- Phase 8 is complete and waiting for your approval (§15). Stop here until you approve it.
+- Phase 9 is built and tested. Phase 10 (growth and tools) is next.
 
 ## Next
-- After approval of phase 8: phase 9, insight (update log page, stats rollups and charts, audit log page, system health).
+- Phase 10: simulator, start links, scheduled plugin tasks, exports, and global search.
+- Phase 11: polish, with the overview page, empty states, responsive and dark-mode review, an accessibility pass, and a screenshot review against §12.
 - Phases 9 and 10 set the `task` source, which the enum already has. The source links column (§9) comes with source links.
 
 ## Known issues

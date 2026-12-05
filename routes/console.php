@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
@@ -20,3 +21,17 @@ Schedule::command('broadcasts:dispatch-due')->everyMinute()->withoutOverlapping(
 // A daily backup of the database and storage/plugins, and the retention policy that goes with it (§6).
 Schedule::command('backup:run')->dailyAt('02:30');
 Schedule::command('backup:clean')->dailyAt('03:00');
+
+// Yesterday's statistics are rolled up each morning, before the old logs and messages are pruned (§8).
+Schedule::command('stats:rollup')->dailyAt('00:10')->timezone(config()->string('platform.stats.time_zone', 'UTC'));
+
+// Old update logs are pruned daily, as messages are (§8).
+Schedule::command('model:prune')->daily();
+
+// The health checks run every five minutes. An alert goes out for each one that fails (§8).
+Schedule::command('health:check')->everyFiveMinutes()->withoutOverlapping();
+
+// The scheduler's own heartbeat. The health check reads it to tell whether the scheduler is running (§8).
+Schedule::call(fn () => Cache::forever('scheduler:last_run', now()->toIso8601String()))
+    ->everyMinute()
+    ->name('scheduler-heartbeat');

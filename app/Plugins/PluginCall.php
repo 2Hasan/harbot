@@ -9,6 +9,7 @@ use App\Models\Bot;
 use App\Operations\Alerts;
 use App\Telegram\Outgoing\OutgoingSource;
 use App\Telegram\Redact;
+use App\Telegram\Updates\UpdateTrace;
 use Closure;
 use Illuminate\Support\Facades\Log;
 use SergiX44\Nutgram\Nutgram;
@@ -41,7 +42,14 @@ final class PluginCall
             $handled = OutgoingSource::using(MessageSource::Plugin, fn (): mixed => $handler($context)) === true;
         } catch (Throwable $e) {
             $handled = true;
+            app(UpdateTrace::class)->failedIn($slug, $e);
             self::fail($slug, $bot, $nutgram, $e);
+        }
+
+        // A command or a button is handled once its handler has run. Free text is handled only when the handler says so,
+        // because the router passes free text on to the next plugin when it does not.
+        if ($handled || self::isDirect($nutgram)) {
+            app(UpdateTrace::class)->handledBy($slug);
         }
 
         if ($isCallback && ! $nutgram->callbackAnswered()) {
@@ -49,6 +57,14 @@ final class PluginCall
         }
 
         return $handled;
+    }
+
+    /**
+     * A command or a button, as opposed to free text.
+     */
+    private static function isDirect(Nutgram $nutgram): bool
+    {
+        return $nutgram->callbackQuery() !== null || str_starts_with((string) $nutgram->message()?->text, '/');
     }
 
     public static function isPrivateChat(Nutgram $nutgram): bool

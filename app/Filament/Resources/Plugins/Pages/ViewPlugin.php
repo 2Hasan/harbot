@@ -2,10 +2,27 @@
 
 namespace App\Filament\Resources\Plugins\Pages;
 
+use App\Filament\Charts\PluginUsageChart;
 use App\Filament\Resources\Plugins\PluginResource;
+use App\Models\Plugin;
 use Filament\Resources\Pages\ViewRecord;
 
 class ViewPlugin extends ViewRecord
 {
     protected static string $resource = PluginResource::class;
+
+    /**
+     * The plugin's executions and errors, across every bot it runs on (§8).
+     *
+     * @return array<mixed>
+     */
+    protected function getFooterWidgets(): array
+    {
+        /** @var Plugin $plugin */
+        $plugin = $this->getRecord();
+
+        return [
+            PluginUsageChart::make(['slug' => $plugin->slug]),
+        ];
+    }
 }

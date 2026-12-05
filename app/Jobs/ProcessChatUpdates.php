@@ -7,6 +7,8 @@ use App\Telegram\BotRuntime;
 use App\Telegram\QueuedUpdate;
 use App\Telegram\Redact;
 use App\Telegram\Updates\ChatUpdateQueue;
+use App\Telegram\Updates\UpdateLogger;
+use App\Telegram\Updates\UpdateTrace;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -56,8 +58,14 @@ class ProcessChatUpdates implements ShouldQueue
 
         try {
             $nutgram = $runtime->make($bot);
+            $trace = app(UpdateTrace::class);
+            $logger = app(UpdateLogger::class);
 
             while (($payload = $queue->next($this->botId, $this->chatKey)) !== null) {
+                $trace->reset();
+                $started = hrtime(true);
+                $update = null;
+
                 try {
                     /** @var array<string, mixed> $update */
                     $update = json_decode($payload, true, flags: JSON_THROW_ON_ERROR);
@@ -65,9 +73,22 @@ class ProcessChatUpdates implements ShouldQueue
                     $nutgram->setRunningMode(new QueuedUpdate($update));
                     $nutgram->run();
                 } catch (Throwable $e) {
+                    $trace->failedIn(null, $e);
                     Redact::report($e, $bot->token);
                 } finally {
                     $queue->remove($this->botId, $this->chatKey, $payload);
+
+                    // Every update that could be read is logged, whatever happened to it (§8).
+                    if (is_array($update)) {
+                        $logger->record(
+                            $bot,
+                            $update,
+                            $trace,
+                            $nutgram->chat()?->id,
+                            $nutgram->user()?->id,
+                            (int) round((hrtime(true) - $started) / 1_000_000),
+                        );
+                    }
                 }
             }
         } finally {

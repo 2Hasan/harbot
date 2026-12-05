@@ -6,6 +6,7 @@ use App\Operations\OperatorSettings;
 use App\Plugins\PluginCall;
 use App\Plugins\PluginNutgram;
 use App\Telegram\Redact;
+use App\Telegram\Updates\UpdateTrace;
 use Illuminate\Support\Facades\Log;
 use SergiX44\Nutgram\Nutgram;
 use Throwable;
@@ -37,6 +38,8 @@ final class MaintenanceMode
 
             return;
         }
+
+        app(UpdateTrace::class)->skippedFor('maintenance');
 
         $this->answer($nutgram, $bot->maintenance_message, $bot->token);
     }
