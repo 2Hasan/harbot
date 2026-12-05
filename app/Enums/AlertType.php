@@ -13,6 +13,7 @@ enum AlertType: string
     case QueueBacklog = 'queue_backlog';
     case Backup = 'backup';
     case PluginLifecycle = 'plugin_lifecycle';
+    case Broadcast = 'broadcast';
 
     public function label(): string
     {

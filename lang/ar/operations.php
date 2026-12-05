@@ -24,6 +24,7 @@ return [
             'queue_backlog' => 'تأخر الطابور',
             'backup' => 'النسخ الاحتياطي',
             'plugin_lifecycle' => 'تغيّر إضافة',
+            'broadcast' => 'البث',
         ],
         'test' => 'هذا تنبيه تجريبي من Harbot. إذا وصلك، فقناة التنبيهات تعمل.',
         'plugin_failure' => 'فشلت الإضافة «:plugin» :count مرة منذ آخر تنبيه بشأنها.',

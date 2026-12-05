@@ -36,4 +36,19 @@ return [
         'pending_updates_threshold' => 100,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Broadcasts (§7)
+    |--------------------------------------------------------------------------
+    |
+    | Telegram allows a bot about 30 messages a second. The limit is set below that, so replies to users still get through.
+    | A recipient left "sending" for longer than the stuck window is closed as failed, since its outcome is unknown.
+    |
+    */
+
+    'broadcasts' => [
+        'per_second' => 20,
+        'stuck_after_minutes' => 15,
+    ],
+
 ];

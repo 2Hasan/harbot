@@ -14,6 +14,9 @@ Schedule::command('messages:prune')->daily();
 // Every active bot's webhook is checked every five minutes, and an alert goes out for an error or a growing queue (§6).
 Schedule::command('bot:check-webhooks')->everyFiveMinutes();
 
+// Scheduled broadcasts start when they fall due, and recipients whose send never finished are closed (§7).
+Schedule::command('broadcasts:dispatch-due')->everyMinute()->withoutOverlapping();
+
 // A daily backup of the database and storage/plugins, and the retention policy that goes with it (§6).
 Schedule::command('backup:run')->dailyAt('02:30');
 Schedule::command('backup:clean')->dailyAt('03:00');

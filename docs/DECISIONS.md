@@ -373,3 +373,40 @@ Every significant technical decision, with a short reason. Newest decisions are 
 - The first `backup:run` failed here with "pg_dump: error: aborting because of server version mismatch" (server 19.0, client 18.7). pg_dump refuses a server newer than itself.
 - The Sail image installs `postgresql-client-$POSTGRES_VERSION`, and the default is 18. `compose.yaml` now sets that build argument to 19, so the vendored Dockerfile stays untouched. Rebuild the app image with `docker compose build laravel.test` after pulling this change. The build needs `WWWUSER` and `WWWGROUP` set (both 1000 in `.env.example`). Without them the image build fails at `groupadd`.
 - Reason: the server is PostgreSQL 19 (D-004), and a backup that cannot run is worse than no backup.
+
+## D-074 Recipients are frozen when sending starts (phase 8)
+- Starting a broadcast copies the audience into `broadcast_recipients` in one `INSERT ... SELECT`, with status `pending`. The audience is the active users with a private chat with the bot, narrowed by the filters. A later change to users or tags does not reach a running broadcast.
+- Tags match on any: a user with at least one included tag is in, and a user with an excluded tag is out.
+- The count shown before sending is the same query, run at that moment.
+
+## D-075 Each recipient is sent to at most once (phase 8)
+- One job per recipient on the `broadcasts` queue. Before it calls Telegram, it moves the recipient from `pending` to `sending` in one guarded update. A second run finds it not pending and does nothing.
+- A refusal from Telegram is final. 403 marks the recipient `blocked` and the user `blocked_bot`. Any other refusal marks it `failed` with Telegram's reason.
+- 429 is not a refusal to deliver. The job waits `retry_after` and tries again, up to three times. That is safe, because Telegram did not deliver the message.
+- A worker that stops mid-send leaves its recipient `sending`. After 15 minutes the scheduler closes it as failed with an unknown outcome. It is never sent again, since the message may already have reached the user.
+
+## D-076 Throttling (phase 8)
+- 20 messages a second per bot (`platform.broadcasts.per_second`). The spec says about 25. 20 keeps room for replies to users. A Redis rate limiter counts every worker together, and a job waits in 50 ms steps for a free slot.
+- Broadcasts go only to private chats, so the group limits of Telegram do not apply here.
+
+## D-077 The photo is uploaded once (phase 8)
+- The first send of a photo uploads the file. Its `file_id` is stored on the broadcast, and every later recipient is sent that `file_id`. A Redis lock (60 seconds, waiting up to 30) makes sure only one worker does the first upload.
+- A test send uploads the photo each time and stores nothing.
+
+## D-078 Scheduling and the bot's state (phase 8)
+- The time is typed in the bot's time zone, converted to UTC and stored. `broadcasts:dispatch-due` runs every minute, with `withoutOverlapping`.
+- A due broadcast waits while its bot is paused, deleted, or in maintenance. It starts on the first run after the bot is ready.
+- A running broadcast holds its sends while its bot is paused or in maintenance. The job waits two minutes and looks again. If the bot is deleted, the broadcast is cancelled.
+- Judgement call: the spec says only that a scheduled broadcast waits during maintenance. Maintenance is meant to stop the bot for users, so a running broadcast waits too.
+
+## D-079 Lifecycle and the composer (phase 8)
+- Every change is one guarded update: draft or scheduled to sending, sending to paused and back, and any open state to cancelled. A refused change raises a message that the panel shows as it is.
+- The composer creates its draft inside Filament's transaction. The job that copies recipients is queued `afterCommit`, so it never reads a broadcast the database has not saved yet.
+- A broadcast completes when no recipient is pending or sending. The owner gets one alert with the final counts, through the new alert kind `broadcast`. A cancelled broadcast gets the same alert once its last message in flight has finished.
+- The owner's test message is recorded with source `panel`, not `broadcast`, because it is the operator's check and not part of the audience.
+
+## D-080 Telegram HTML in broadcasts (phase 8)
+- Accepted tags: b, strong, i, em, u, ins, s, strike, del, tg-spoiler, blockquote, pre, span with class `tg-spoiler`, code with a `language-*` class, and a with an http, https, or tg link. Any other tag or attribute is refused, and so is an unclosed or out-of-order tag.
+- A bare <, >, or & in the text is refused, since Telegram needs them escaped. Length is counted in UTF-16 units, as Telegram counts it: 4096 characters for text, 1024 for a photo's caption.
+- The preview rebuilds only the allowed tags, with escaped attribute values, so the preview page never shows markup outside that set.
+- Buttons: up to eight, one per row, text up to 64 characters, and http or https links only.

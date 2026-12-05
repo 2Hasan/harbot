@@ -52,6 +52,19 @@ final class FakeTelegram
     }
 
     /**
+     * A flood-control refusal, as Telegram sends it: 429 with the number of seconds to wait.
+     */
+    public static function tooManyRequests(int $retryAfter): Response
+    {
+        return new Response(429, ['Content-Type' => 'application/json'], json_encode([
+            'ok' => false,
+            'error_code' => 429,
+            'description' => 'Too Many Requests: retry after '.$retryAfter,
+            'parameters' => ['retry_after' => $retryAfter],
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public static function botInfo(int $id, string $username, string $firstName = 'Harbot Test'): array

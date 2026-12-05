@@ -71,7 +71,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Tests: 167 Pest tests pass, including 35 for this phase. Pint passes on 198 files. Larastan level 9 reports no errors.
 - Not yet checked in a browser, and not against live Telegram. The scheduler has to run (`schedule:run` each minute, or `schedule:work`).
 
-### Phase 7: Operations (built, waiting for your review)
+### Phase 7: Operations (approved and pushed as `acabe95`)
 - Flood control per bot: a limit (default 20 a minute) and a cooldown (default 60 seconds), kept on Laravel's Redis rate limiter. An ignored message is recorded and marked. The user is told once, in a private chat. The owner is exempt. Repeat offenders are counted and shown in the users table (D-065).
 - Maintenance mode per bot: a message in private chats, a quiet group, membership changes still recorded (D-066).
 - Alerts through the alerts bot to the owner: six kinds, each on or off. Repeats are grouped in 10-minute windows with their count. A failed delivery goes to the log. A test alert ignores the switches (D-067).
@@ -84,12 +84,24 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Not yet checked in a browser, and not against live Telegram. Health check, broadcast, and scheduled-task alerts come with phases 8 to 10. The overview that shows fallback alerts is phase 11.
 - The image needs `WWWUSER` and `WWWGROUP` set. Both are 1000 in `.env.example`.
 
+### Phase 8: Broadcasts (built, waiting for your review)
+- Composer: text in Telegram HTML (checked before sending: allowed tags, escaped `<`, `>`, `&`, link schemes, length in UTF-16 units), an optional photo, up to eight URL buttons, and a live preview (D-080).
+- Audience: active users with a private chat with the bot, filtered by last seen, language, and included or excluded tags. The count is shown before sending (D-074).
+- Recipients are copied when sending starts, so a running broadcast does not change with the audience (D-074).
+- Send now, or schedule in the bot's time zone. A test goes to the owner's chat first (D-078, D-079).
+- Delivery on the `broadcasts` queue, one job per recipient. Each recipient is sent to at most once. 403 marks the user as blocked, other refusals mark the recipient as failed, and 429 is waited out (D-075).
+- Throttled to 20 messages a second per bot, shared by all workers (D-076). The photo is uploaded once and reused by file_id (D-077).
+- Pause, resume, and cancel. Progress refreshes every three seconds. The owner gets one alert with the final counts, through the new alert kind `broadcast` (D-079).
+- A worker that stops mid-send leaves its recipient in `sending`. After 15 minutes the scheduler closes it as failed, since its outcome is unknown (D-075).
+- Tests: 245 Pest tests pass, including 42 for this phase. Pint passes on 251 files. Larastan level 9 reports no errors.
+- Not yet checked in a browser, and not against live Telegram. The scheduler has to run every minute for scheduled broadcasts to start.
+
 ## In progress
-- **Phase 7 is complete and waiting for your approval (§15).** Stop here until you approve it.
+- Phase 8 is complete and waiting for your approval (§15). Stop here until you approve it.
 
 ## Next
-- After approval of phase 7: phase 8, broadcasts (composer, audience filters, preview and test, scheduling, throttled delivery, progress).
-- Phases 8 to 10 set the `broadcast` and `task` sources, which the enum already has. The source links column (§9) comes with source links.
+- After approval of phase 8: phase 9, insight (update log page, stats rollups and charts, audit log page, system health).
+- Phases 9 and 10 set the `task` source, which the enum already has. The source links column (§9) comes with source links.
 
 ## Known issues
 - Phase 2 has not been checked against real Telegram. No live bot token was used. Everything runs against a fake transport. Check the webhook end to end with a real bot before relying on it.
