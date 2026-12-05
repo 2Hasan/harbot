@@ -2,21 +2,32 @@
 
 namespace App\Telegram;
 
+use App\Models\Bot;
+
 /**
- * The commands every bot registers with Telegram (setMyCommands).
- * Phase 3 adds plugin commands; the built-in ones stay here.
+ * The commands a bot registers with Telegram (setMyCommands): the system's own, plus the commands of the
+ * plugins that are enabled for the bot and registered successfully (§4).
  */
 final class BotCommands
 {
+    public function __construct(private readonly BotRuntime $runtime) {}
+
     /**
      * @return list<array{command: string, description: string}>
      */
-    public static function all(): array
+    public function forBot(Bot $bot): array
     {
-        return [
+        $commands = [
             ['command' => 'start', 'description' => __('telegram.commands.start')],
             ['command' => 'help', 'description' => __('telegram.commands.help')],
-            ['command' => 'ping', 'description' => __('telegram.commands.ping')],
         ];
+
+        foreach ($this->runtime->make($bot)->registeredPlugins() as $manifest) {
+            foreach ($manifest->commands as $command => $description) {
+                $commands[] = ['command' => $command, 'description' => $description];
+            }
+        }
+
+        return $commands;
     }
 }

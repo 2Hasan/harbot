@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Audit\AuditLogger;
+use App\Plugins\PluginRegistry;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -32,6 +33,9 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Failed::class, fn (Failed $event) => $this->audit()->record('login_failed', null, [
             'guard' => $event->guard,
         ]));
+
+        // Each installed plugin's namespace is loaded from its own src/ folder (§4, runtime loading).
+        $this->app->make(PluginRegistry::class)->registerAutoloaders();
     }
 
     private function audit(): AuditLogger

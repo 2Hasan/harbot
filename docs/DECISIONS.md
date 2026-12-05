@@ -196,3 +196,32 @@ Every significant technical decision, with a short reason. Newest decisions are 
 ## D-042 Telegram calls in tests are answered offline
 - `Tests\Support\FakeTelegram` installs a Guzzle mock handler through `telegram.client_options.handler`. The real Nutgram client runs on top of it, so request shapes are tested as they are sent. No test reaches Telegram.
 - Reason: tests must not depend on the network or on a real bot token.
+
+## D-043 Plugin registrar (resolves D-009)
+- Plugins register on `PluginNutgram`, a subclass of Nutgram. While a plugin registers, it may add only the commands it declares in `commands()`, and callback data that starts with its slug and a colon. Every other listener (catch-all callbacks, text, message types, fallbacks, middleware, updates) is refused.
+- All-or-nothing: the handler registry is copied before a plugin starts, and restored if its `register()` throws. A command already owned by another plugin on the same bot is refused.
+- Caveat: outside registration, the instance is an ordinary Nutgram. A plugin that keeps the instance can still reach it, so the trust model of D-005 still applies.
+- Reason: §4 asks for enforcement at registration time. Nutgram's listeners are public and not final, so a subclass can check them. Nutgram keeps handlers in one protected array, so a rollback is a single copy.
+
+## D-044 Plugin handler runs
+- Every plugin handler runs through `PluginCall`: it gets a new `PluginContext` for that run, and its failures are contained. A failure is logged with the token removed, and a private chat gets a short Arabic notice. An exception counts as handled (D-012).
+- If a callback handler leaves the query unanswered, the system answers it with a notice (§3). The `answerCallbackQuery` call is tracked to know this.
+- Reason: §4 requires that a failing plugin cannot crash the worker or affect the others. The alert and stats parts of §4 come with phases 7 and 9.
+
+## D-045 Free text, /start payloads, and conversations
+- Free text goes to the plugins the owner opted in for the bot (`bot_plugin.free_text`), in priority order, then slug. The first plugin that returns true stops the chain. Plugins must implement `HasFreeText`.
+- `/start {slug}_{payload}` goes to that plugin's `onStart()` if it is enabled and implements `HasStartPayload`. `src_` payloads are a plain welcome until start-link tracking arrives in phase 10.
+- A conversation is a Nutgram conversation step, stored with the plugin's slug as its owner (D-013). The step is wrapped in a static closure, so it serializes without the plugin object.
+- Reason: §4 defines the routing order. Nutgram already runs an active conversation before any other handler, which gives the "active conversation first" rule of D-012.
+
+## D-046 Nutgram details that shaped phase 3
+- Nutgram matches `/echo` only when nothing follows it. Commands with arguments need a second pattern, `echo {arguments}`. The registrar registers both, and checks declarations against the bare name.
+- Nutgram resolves typed handler parameters through its container, which does not know the `PluginNutgram` class. Built-in handlers therefore take no parameters and capture the bot instead.
+- `setMyCommands` sends the command list as a JSON string in the request body. Telegram accepts it, and the tests read it that way.
+- Reason: found by running the tests against the real client, not by reading the docs.
+
+## D-047 Where plugins live, and the /ping removal
+- Installed plugins are folders in `storage/plugins/{slug}` (`PLUGINS_PATH`). The registry caches the valid manifests, registers a PSR-4 autoloader per namespace at boot, and writes the `plugins` table on `sync()`. Per-bot assignments are in `bot_plugin`.
+- The temporary `/ping` is removed. The example plugin (`examples/plugins/example`) provides `/ping`, along with `/echo`, `/ask`, `/button`, free text, and a `/start` payload. Tests copy the example or the fixtures into a temporary folder with `usePlugins()`.
+- `plugin:make` creates a skeleton, and `plugin:build` packages a folder into a ZIP with its files at the root. Full upload validation, installation, and migrations come in phase 4.
+- Reason: §15 puts the example and the registry in phase 3, and the upload path in phase 4. Keeping the example in the repository gives a working reference without any install step.

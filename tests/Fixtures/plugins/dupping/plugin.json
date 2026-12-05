@@ -1,0 +1,12 @@
+{
+  "name": "تكرار الأمر",
+  "slug": "dupping",
+  "description": "إضافة تسجل /ping نفسه، لاختبار منع الأوامر المكررة",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Dupping\\",
+  "main": "DuppingPlugin",
+  "commands": {
+    "ping": "اختبار مكرر"
+  }
+}

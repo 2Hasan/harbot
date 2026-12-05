@@ -1,0 +1,10 @@
+{
+  "name": "حارس الأزرار",
+  "slug": "guardcb",
+  "description": "إضافة تحاول تسجيل زر لا يبدأ باسمها، لاختبار المنع",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Guardcb\\",
+  "main": "GuardcbPlugin",
+  "commands": {}
+}

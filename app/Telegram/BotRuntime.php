@@ -3,12 +3,13 @@
 namespace App\Telegram;
 
 use App\Models\Bot;
+use App\Plugins\PluginNutgram;
+use App\Plugins\PluginRuntime;
 use App\Telegram\Pipeline\SkipEditedMessages;
-use SergiX44\Nutgram\Nutgram;
 
 /**
- * Builds the Nutgram instance that processes updates for one bot: the pipeline middleware and the
- * built-in handlers (§3). Plugin handlers join here in phase 3.
+ * Builds the Nutgram instance that processes updates for one bot, in this order (§3, §4):
+ * the pipeline middleware, the system's own handlers, then the handlers of the plugins enabled for the bot.
  */
 final class BotRuntime
 {
@@ -21,17 +22,23 @@ final class BotRuntime
         SkipEditedMessages::class,
     ];
 
-    public function __construct(private readonly BotClientFactory $clients) {}
+    public function __construct(
+        private readonly BotClientFactory $clients,
+        private readonly BuiltInHandlers $builtIns,
+        private readonly PluginRuntime $plugins,
+    ) {}
 
-    public function make(Bot $bot): Nutgram
+    public function make(Bot $bot): PluginNutgram
     {
         $nutgram = $this->clients->make($bot->token, $bot->username);
+        $nutgram->attachBot($bot);
 
         foreach (self::PIPELINE as $stage) {
             $nutgram->middleware($stage);
         }
 
-        BuiltInHandlers::register($nutgram);
+        $this->builtIns->register($nutgram, $bot);
+        $this->plugins->register($nutgram, $bot);
 
         return $nutgram;
     }

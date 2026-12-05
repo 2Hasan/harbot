@@ -1,0 +1,10 @@
+{
+  "name": "أول الرسائل الحرة",
+  "slug": "ftfirst",
+  "description": "إضافة تأخذ الرسائل الحرة أولاً، لاختبار الأولوية",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Ftfirst\\",
+  "main": "FtfirstPlugin",
+  "commands": {}
+}

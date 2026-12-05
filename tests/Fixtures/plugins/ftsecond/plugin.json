@@ -1,0 +1,10 @@
+{
+  "name": "ثاني الرسائل الحرة",
+  "slug": "ftsecond",
+  "description": "إضافة تأخذ الرسائل الحرة بعد غيرها، لاختبار الأولوية",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Ftsecond\\",
+  "main": "FtsecondPlugin",
+  "commands": {}
+}

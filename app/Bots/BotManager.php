@@ -22,6 +22,7 @@ final class BotManager
     public function __construct(
         private readonly TelegramApi $api,
         private readonly AuditLogger $audit,
+        private readonly BotCommands $commands,
     ) {}
 
     /**
@@ -208,7 +209,7 @@ final class BotManager
 
     private function publishWebhook(Bot $bot): void
     {
-        $this->api->setCommands($bot->token, BotCommands::all());
+        $this->api->setCommands($bot->token, $this->commands->forBot($bot));
 
         /** @var list<string> $allowedUpdates */
         $allowedUpdates = config()->array('telegram.allowed_updates', []);

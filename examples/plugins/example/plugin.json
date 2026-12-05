@@ -1,0 +1,16 @@
+{
+  "name": "مثال",
+  "slug": "example",
+  "description": "إضافة تجريبية: أوامر، وزر، ومحادثة، ورسائل حرة، و/start مع رمز",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Example\\",
+  "main": "ExamplePlugin",
+  "commands": {
+    "ping": "اختبار الاستجابة",
+    "echo": "يعيد النص الذي تكتبه بعد الأمر",
+    "ask": "يسألك عن اسمك ثم يرد عليك",
+    "button": "يعرض زرًا تجريبيًا"
+  },
+  "default_enabled": false
+}

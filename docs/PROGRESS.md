@@ -18,7 +18,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Style page at `/{PANEL_PATH}/style`, reviewed in light and dark mode.
 - CI workflow for GitHub Actions (D-033). Not pushed yet, see Known issues.
 
-### Phase 2: Bots (built, waiting for your review)
+### Phase 2: Bots (approved and pushed as `10e861a`)
 - Nutgram's Guzzle use is confirmed, so the outgoing capture hook applies in phase 6 (D-035).
 - Add a bot from its token alone: `getMe`, duplicate and trash checks, encrypted token and webhook secret, masked token display, profile photo stored best-effort (§3, D-036).
 - Lifecycle: activate (commands, then webhook), pause (with drop-pending choice), delete (soft, best-effort webhook removal), restore, permanent delete (username must be typed), refresh info, replace token (same `telegram_id` only), webhook health check (§3, D-036).
@@ -30,12 +30,22 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Tests: 57 Pest tests pass, offline, through a fake Telegram transport (D-042).
 - Quality gates: Pint passes on 88 files, Larastan level 9 passes with the Pest plugin (D-041).
 
+### Phase 3: Plugin core (built, waiting for your review)
+- Contracts: `BotPlugin`, `HasFreeText`, `HasStartPayload`, `HasSettings`, `HasScheduledTasks`, `HasLifecycle` (§4). The last three are interfaces only; their panels and runtime come in phases 5, 10 and 4.
+- Enforcement at registration: `PluginNutgram` accepts only the plugin's declared commands and callback data with its slug. Other listeners are refused, and a failing plugin is rolled back as a whole (D-043).
+- Every handler run gets a fresh `PluginContext`. Failures are logged without the token, and private chats get a short notice. A callback left unanswered is answered by the system (D-044).
+- Free text to opted-in plugins in priority order, `/start {slug}_payload` routing, and conversations recorded by owner (D-045).
+- Registry: manifests cached, PSR-4 autoloader per plugin at boot, `plugins` and `bot_plugin` tables (D-047).
+- The temporary `/ping` is removed. The example plugin in `examples/plugins/example` provides `/ping`, `/echo`, `/ask`, `/button`, free text, and a `/start` payload.
+- `plugin:make {slug}` creates a working skeleton, and `plugin:build {slug}` packages it into a ZIP with its files at the root.
+- Tests: 87 Pest tests pass, including 30 for this phase. Pint passes on 122 files. Larastan level 9 passes with no errors.
+
 ## In progress
-- **Phase 2 is complete and waiting for your approval (§15).** Stop here until you approve it.
+- **Phase 3 is complete and waiting for your approval (§15).** Stop here until you approve it.
 
 ## Next
-- After approval, phase 3: plugin core (contracts, `PluginContext`, command and callback enforcement, free-text routing, `/start` payload routing, registry and runtime loading, example plugin, `plugin:make` and `plugin:build`). The built-in `/ping` is removed in that phase.
-- Before phase 3: check that Nutgram 2 allows the methods needed to enforce the registrar (D-009).
+- After approval, phase 4: plugin upload (zip checks, validator, isolated `plugin:verify` in a separate process, installer, update with rollback, uninstall, migrations with prefix checks, lifecycle hooks).
+- Enabling a plugin for a bot is possible only through the database until phase 5 adds the panel toggles.
 
 ## Known issues
 - Phase 2 has not been checked against real Telegram. No live bot token was used. Everything runs against a fake transport. Check the webhook end to end with a real bot before relying on it.

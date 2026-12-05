@@ -1,0 +1,10 @@
+{
+  "name": "المنفجر",
+  "slug": "ftboom",
+  "description": "إضافة تفشل عند كل رسالة حرة، لاختبار عزل الأخطاء",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Ftboom\\",
+  "main": "FtboomPlugin",
+  "commands": {}
+}

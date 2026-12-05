@@ -1,0 +1,12 @@
+{
+  "name": "حارس سليم",
+  "slug": "guardgood",
+  "description": "إضافة تسجل أمرها المعلن فقط، لاختبار التسجيل الناجح",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Guardgood\\",
+  "main": "GuardgoodPlugin",
+  "commands": {
+    "good": "يعمل"
+  }
+}

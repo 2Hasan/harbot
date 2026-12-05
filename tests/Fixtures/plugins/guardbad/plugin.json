@@ -1,0 +1,12 @@
+{
+  "name": "حارس سيئ",
+  "slug": "guardbad",
+  "description": "إضافة تحاول تسجيل أمر غير معلن، لاختبار المنع",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Guardbad\\",
+  "main": "GuardbadPlugin",
+  "commands": {
+    "ok": "يعمل"
+  }
+}

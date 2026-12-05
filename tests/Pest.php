@@ -2,7 +2,11 @@
 
 use App\Enums\BotStatus;
 use App\Models\Bot;
+use App\Models\Plugin;
+use App\Models\PluginAssignment;
+use App\Plugins\PluginRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -66,4 +70,46 @@ function makeBot(array $attributes = []): Bot
         'status' => BotStatus::Active,
         'time_zone' => 'Asia/Bahrain',
     ], $attributes));
+}
+
+/**
+ * Points the plugin folder at a fresh copy of the given plugins. Each slug comes from examples/plugins,
+ * or else from tests/Fixtures/plugins. Returns the new plugin folder.
+ *
+ * @param  list<string>  $slugs
+ */
+function usePlugins(array $slugs): string
+{
+    $root = storage_path('framework/testing/plugins-'.Str::lower(Str::random(10)));
+
+    foreach ($slugs as $slug) {
+        $source = is_dir(base_path('examples/plugins/'.$slug))
+            ? base_path('examples/plugins/'.$slug)
+            : base_path('tests/Fixtures/plugins/'.$slug);
+
+        File::copyDirectory($source, $root.DIRECTORY_SEPARATOR.$slug);
+    }
+
+    config(['plugins.path' => $root]);
+
+    $registry = app(PluginRegistry::class);
+    $registry->forget();
+    $registry->registerAutoloaders();
+
+    return $root;
+}
+
+/**
+ * Turns a plugin on for a bot, as the panel will do in phase 5.
+ */
+function enablePlugin(Bot $bot, string $slug, bool $freeText = false, int $priority = 100): void
+{
+    app(PluginRegistry::class)->sync();
+
+    $plugin = Plugin::query()->where('slug', $slug)->firstOrFail();
+
+    PluginAssignment::query()->updateOrCreate(
+        ['bot_id' => $bot->id, 'plugin_id' => $plugin->id],
+        ['enabled' => true, 'free_text' => $freeText, 'free_text_priority' => $priority],
+    );
 }

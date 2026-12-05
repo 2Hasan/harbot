@@ -1,0 +1,10 @@
+{
+  "name": "بداية بالرمز",
+  "slug": "startpl",
+  "description": "إضافة ترد على /start مع رمز، لاختبار توجيه الرمز",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Startpl\\",
+  "main": "StartplPlugin",
+  "commands": {}
+}
