@@ -9,6 +9,7 @@ use App\Models\TelegramUser;
 use App\Models\User;
 use Filament\GlobalSearch\GlobalSearchResult;
 use Filament\GlobalSearch\GlobalSearchResults;
+use Illuminate\Contracts\Support\Htmlable;
 
 beforeEach(function () {
     $this->actingAs(User::factory()->create());
@@ -19,7 +20,11 @@ beforeEach(function () {
  */
 function growthTitleOf(mixed $result): string
 {
-    return $result instanceof GlobalSearchResult && is_string($result->title) ? $result->title : '';
+    if (! $result instanceof GlobalSearchResult) {
+        return '';
+    }
+
+    return $result->title instanceof Htmlable ? $result->title->toHtml() : $result->title;
 }
 
 /**
@@ -125,5 +130,13 @@ it('finds a bot by its name', function () {
 
     $results = (new HarbotGlobalSearchProvider)->getResults('المتجر');
 
-    expect(growthAllTitles($results))->toContain('بوت المتجر');
+    expect(implode(' ', growthAllTitles($results)))->toContain('بوت المتجر');
+});
+
+it('shows the bot mark beside a bot in the search', function () {
+    makeBot(['name' => 'بوت المتجر']);
+
+    $results = (new HarbotGlobalSearchProvider)->getResults('المتجر');
+
+    expect(implode(' ', growthAllTitles($results)))->toContain('data:image/svg+xml;base64,');
 });

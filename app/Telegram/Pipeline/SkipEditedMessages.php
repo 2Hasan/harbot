@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Telegram\Pipeline;
 
 use App\Telegram\Updates\UpdateTrace;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Exports\Exporter;
 use App\Http\Controllers\TelegramWebhookController;
 use App\Models\Export;

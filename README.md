@@ -80,7 +80,63 @@ docker compose exec laravel.test php artisan plugin:build myplugin
 - **Scheduler.** Run `php artisan schedule:run` every minute from cron. It prunes old messages, updates, exports, and task runs, checks the system every five minutes, rebuilds the statistics each morning, starts scheduled broadcasts, runs plugin tasks, and makes the daily backup. In development, `php artisan schedule:work` does the same.
 - **Queues.** Run `php artisan horizon` as a service. Horizon has one supervisor per queue (`updates`, `default`, `broadcasts`, `exports`), so a long job never delays a reply. The dashboard is at `/{PANEL_PATH}/horizon`.
 - **Retry window.** `REDIS_QUEUE_RETRY_AFTER` must stay longer than the longest job timeout (600 seconds for exports). The default is 660.
-- **Deploy.** Run `php artisan migrate --force`, then `php artisan optimize`, then `php artisan horizon:terminate`, so the workers reload the new code.
+- **Deploy.** Run `php artisan migrate --force`, then `php artisan optimize`, then `php artisan horizon:terminate`, so the workers reload the new code. Then reload PHP-FPM, as described under OPcache below.
+
+## Single VPS
+
+The app runs as four services on one server: PHP-FPM behind Nginx, Horizon under Supervisor, the scheduler from cron, and Redis with PostgreSQL. The steps below assume Ubuntu with PHP 8.5 from a PHP package repository; adjust the paths for another system.
+
+- **Nginx and HTTPS.** Point the document root at `public/`, and set `APP_URL` to the HTTPS address. Add the certificate lines that your certificate tool (for example Certbot) writes.
+
+  ```nginx
+  server {
+      listen 443 ssl http2;
+      server_name bot.example.com;
+      root /var/www/harbot/public;
+      index index.php;
+      client_max_body_size 6M;
+
+      location / {
+          try_files $uri $uri/ /index.php?$query_string;
+      }
+
+      location ~ \.php$ {
+          include fastcgi_params;
+          fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+          fastcgi_pass unix:/run/php/php8.5-fpm.sock;
+      }
+  }
+  ```
+
+- **Upload limits.** A plugin package may be up to 5 MB (`max_upload_kilobytes` in `config/plugins.php`). Nginx allows 6 MB above. In `php.ini`, set `upload_max_filesize = 6M` and `post_max_size = 8M`, because the post limit must be larger than the file limit.
+- **OPcache.** In production, set `opcache.enable=1`, `opcache.memory_consumption=256`, and `opcache.validate_timestamps=0`. With timestamps off, PHP-FPM only sees new code after a reload, so run `sudo systemctl reload php8.5-fpm` on every deploy. Horizon's workers are separate long-running processes, and `horizon:terminate` restarts them.
+- **Horizon under Supervisor.** Keep Horizon running and restart it on failure. The long stop wait lets running jobs finish before a restart.
+
+  ```ini
+  [program:harbot-horizon]
+  command=php /var/www/harbot/artisan horizon
+  user=www-data
+  autostart=true
+  autorestart=true
+  redirect_stderr=true
+  stdout_logfile=/var/www/harbot/storage/logs/horizon.log
+  stopwaitsecs=3600
+  ```
+
+- **Scheduler.** Add this to the crontab of the app user, `www-data`:
+
+  ```cron
+  * * * * * cd /var/www/harbot && php artisan schedule:run >> /dev/null 2>&1
+  ```
+
+- **Deploy order.** Run these in order, so the new code is loaded everywhere without stopping the bot:
+
+  ```bash
+  php artisan migrate --force
+  php artisan optimize
+  php artisan horizon:terminate
+  sudo systemctl reload php8.5-fpm
+  ```
 
 ## Backups and restore
 

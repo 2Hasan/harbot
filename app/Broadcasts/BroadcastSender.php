@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Broadcasts;
 
 use App\Enums\MessageSource;

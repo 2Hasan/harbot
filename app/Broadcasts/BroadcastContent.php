@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Broadcasts;
 
 use SergiX44\Nutgram\Telegram\Types\Keyboard\InlineKeyboardButton;

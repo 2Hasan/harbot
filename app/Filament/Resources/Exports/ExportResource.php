@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\Exports;
 
 use App\Filament\Resources\Exports\Pages\ListExports;

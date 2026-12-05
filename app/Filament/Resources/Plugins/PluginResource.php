@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\Plugins;
 
 use App\Filament\Resources\Plugins\Pages\ListPlugins;

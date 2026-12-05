@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Telegram\Updates;
 
 use Illuminate\Contracts\Cache\Lock;

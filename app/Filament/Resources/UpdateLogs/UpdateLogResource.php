@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\UpdateLogs;
 
 use App\Filament\Resources\UpdateLogs\Pages\ListUpdateLogs;

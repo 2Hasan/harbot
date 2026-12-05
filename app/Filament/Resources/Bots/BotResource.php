@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\Bots;
 
 use App\Filament\Resources\Bots\Pages\BotSimulator;
@@ -20,6 +22,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
@@ -55,9 +58,14 @@ class BotResource extends Resource
         return ['name', 'username'];
     }
 
-    public static function getGlobalSearchResultTitle(Model $record): string
+    /**
+     * The bot's mark beside its name in the global search (§12).
+     */
+    public static function getGlobalSearchResultTitle(Model $record): string|Htmlable
     {
-        return $record instanceof Bot ? $record->name : '';
+        return $record instanceof Bot
+            ? view('filament.search.bot-result', ['bot' => $record])
+            : '';
     }
 
     /**
