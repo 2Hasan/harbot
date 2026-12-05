@@ -135,7 +135,8 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - The Users table with data, and two-factor turned on end to end, if they should be checked by hand.
 
 ## Known issues
-- Phase 2 has not been checked against real Telegram. No live bot token was used. Everything runs against a fake transport. Check the webhook end to end with a real bot before relying on it.
+- Phase 2 was checked against a real Telegram test bot through long polling only (5 December 2026). The bot answered `/start` and `/help`; a plain-text message got no reply. The webhook path is not checked: it needs a public HTTPS address, and `bot:sync` would set a localhost webhook. Check it end to end before relying on it.
+- `bot:poll` exits when a long poll times out (cURL error 28 on `getUpdates`, seen on 5 December 2026). Run it in a restart loop while testing, for example `while true; do php artisan bot:poll <username>; sleep 3; done`. Telegram keeps updates for up to 24 hours, so messages sent while it was down are handled after the restart.
 - `getUserProfilePhotos` for the bot's own id is assumed to work. If Telegram returns no photo, the bot mark is shown instead (D-036).
 - Profile photos are stored on the `public` disk. Run `php artisan storage:link` once on each machine.
 - The local database has demo data for browser checks: a bot named "Demo bot" (Telegram id 900100, fake token), three users, two tags, and a tracking link. It was added on 5 December 2026. Deleting it on the Bots page is a soft delete, and its data stays. A force delete removes its users, tags, chats, and messages, since those tables cascade.
