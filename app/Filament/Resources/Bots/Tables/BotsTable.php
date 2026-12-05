@@ -38,6 +38,11 @@ class BotsTable
                     ->badge()
                     ->formatStateUsing(fn (BotStatus $state): string => $state->label())
                     ->color(fn (BotStatus $state): string => $state === BotStatus::Active ? 'success' : 'gray'),
+                TextColumn::make('in_maintenance')
+                    ->label(__('operations.panel.maintenance'))
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('operations.panel.maintenance_on') : __('operations.panel.maintenance_off'))
+                    ->badge()
+                    ->color(fn (bool $state): string => $state ? 'warning' : 'gray'),
                 TextColumn::make('webhook_last_error')
                     ->label(__('bots.fields.webhook_error'))
                     ->limit(40)

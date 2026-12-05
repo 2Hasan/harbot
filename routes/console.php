@@ -10,3 +10,10 @@ Artisan::command('inspire', function () {
 
 // Messages older than the retention period are deleted once a day (§5). The scheduler must run every minute (cron or schedule:work).
 Schedule::command('messages:prune')->daily();
+
+// Every active bot's webhook is checked every five minutes, and an alert goes out for an error or a growing queue (§6).
+Schedule::command('bot:check-webhooks')->everyFiveMinutes();
+
+// A daily backup of the database and storage/plugins, and the retention policy that goes with it (§6).
+Schedule::command('backup:run')->dailyAt('02:30');
+Schedule::command('backup:clean')->dailyAt('03:00');

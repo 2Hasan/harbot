@@ -322,3 +322,54 @@ Every significant technical decision, with a short reason. Newest decisions are 
 ## D-064 Relations and eager loading
 - `BotUser` has no `tags()` relation. Its pivot is filtered by the owning bot, so eager loading would evaluate that filter against the wrong bot. Tags are read by `UserModeration::tagsOf()`, and the table reads them by subquery.
 - Reason: a relation that is correct only when lazy-loaded is a trap for the next change.
+
+## D-065 Flood control (phase 7)
+- Each bot has a limit (default 20 messages a minute, range 1 to 1000) and a cooldown (default 60 seconds, range 1 to 3600). Both are set per bot from the bot page.
+- Counting uses Laravel's `RateLimiter` on Redis. The counter and the cooldown are separate keys, so a cooldown never extends itself while it lasts. When the limit is passed, the counter is cleared, so counting starts again after the cooldown.
+- The stage is `ControlFlood`. It runs after the edit skip, so edits never count. The owner is exempt. A user who is ignored is still recorded, and the stored message is marked `is_rate_limited`.
+- The user is told once, when the cooldown starts. The notice is a reply in a private chat, or an answer to a button press. Groups stay silent. Each time a user hits the limit, `bot_user.rate_limited_count` goes up. A user at or above the repeat threshold (3, in `config/platform.php`) shows in red in the users table, for the owner to decide on a ban.
+- Reason: §6 asks for a per-user limit that tells the user once and marks the users who repeat.
+
+## D-066 Maintenance mode (phase 7)
+- Each bot has `in_maintenance` and an optional `maintenance_message`. An empty message uses the default in `lang/ar/operations.php`.
+- The stage is `MaintenanceMode`, the last one. A user's message or button press is answered with the message and nothing reaches the handlers or the plugins. A button press is answered, so it stops spinning.
+- Judgment: §6 says "every message". I apply that to private chats only. In a group the bot stays silent, because a reply in every group chat would be spam. Recording is unchanged, and membership changes still pass through, so a block is still noticed during maintenance.
+- The owner keeps using the bot. The bot list and the bot page show the state.
+- Not yet: scheduled tasks and broadcasts that wait during maintenance. They come in phases 8 and 10.
+
+## D-067 Alerts (phase 7)
+- Settings are in `AppSettings`: the owner's Telegram id, the alerts bot, and a switch for each kind of alert. The page is "التنبيهات" in the panel. A test alert ignores the switches, so the channel can be checked.
+- Six kinds exist now: a plugin failure, a webhook error or growing queue, a failed job, a long wait on a queue, a backup failure, and a plugin installed, updated, or removed. The health check, broadcast, and scheduled-task alerts come with their phases.
+- Alerts go from the alerts bot to the owner. The owner has to send `/start` to the alerts bot first, or Telegram refuses the first message.
+- Alerts of one kind are grouped: at most one a window of 600 seconds per key, and it reports how many happened since the last one. The window and the count are kept in the cache.
+- If the alerts bot is paused, not configured, or Telegram refuses, the alert is written to the log with the reason. The panel overview that shows them is phase 11. Error text is passed through the token redactor.
+- Links in an alert are absolute, built from `APP_URL`.
+
+## D-068 Webhook monitor (phase 7)
+- `bot:check-webhooks` runs every five minutes for each active bot, through `BotManager::checkWebhook`. Telegram's own status is the source.
+- An alert goes out for a new error (its timestamp is newer than the stored one), and for a queue of waiting updates that is at least 100 and larger than at the last check. Both are grouped per bot. An unreachable Telegram is not treated as a webhook failure.
+
+## D-069 Backups (phase 7)
+- `spatie/laravel-backup` is configured in `config/backup.php`. Only `storage/plugins` is included, without `builds`, `.staging`, and `.backups`. The database is dumped with `pgsql`. Retention keeps every backup for seven days, then one a week for four weeks, with no monthly or yearly copies.
+- Destinations: the local disk. A copy also goes to `backup-s3` when `BACKUP_S3_BUCKET` is set. That needs `league/flysystem-aws-s3-v3`, which is not installed. It is documented in the README, not added as a dependency.
+- The package's own mail notifications are off, so the owner gets Harbot's alerts only.
+- The schedule is `backup:run` at 02:30 and `backup:clean` at 03:00. The panel page lists the backups in the folder, newest first. It downloads one only when its path is in that list. "Back up now" queues `backup:run`.
+- The README holds the restore procedure and the warning that `APP_KEY` is required to decrypt tokens and plugin secrets, and must be kept outside the server.
+
+## D-070 Horizon queues (phase 7)
+- Four supervisors, one per queue, so a large job never delays a reply. `updates`: one attempt, timeout 60 seconds, highest priority. `default`: three attempts with backoff, timeout 120. `broadcasts`: three attempts, timeout 300, one worker. `exports`: two attempts, timeout 600, one worker.
+- `REDIS_QUEUE_RETRY_AFTER` is 660, longer than the longest timeout, so a running job is never handed to a second worker. The default was 90.
+- Long-wait alerts: Horizon's `LongWaitDetected` event. The thresholds are per queue in `horizon.waits`.
+- The dashboard is linked from the panel navigation, in a group named "العمليات", and it opens in a new tab. It stays behind the admin login (D-026).
+
+## D-071 Per-bot operations (phase 7)
+- The `bots` table gains `flood_limit`, `flood_cooldown`, `in_maintenance`, and `maintenance_message`.
+- Changes go through `BotOperations`, which audits them as `bot.maintenance_started`, `bot.maintenance_ended`, and `bot.limits_changed`. Values outside the ranges are refused.
+
+## D-072 Pipeline order (phase 7)
+- The stages run in this order: `RecordUpdate`, `SkipBannedUsers`, `SkipEditedMessages`, `ControlFlood`, `MaintenanceMode`. Recording comes first, so a banned, ignored, or maintenance user's message is still kept. The ban check comes before flood control, so a banned user does not use up the limit.
+
+## D-073 PostgreSQL client version
+- The first `backup:run` failed here with "pg_dump: error: aborting because of server version mismatch" (server 19.0, client 18.7). pg_dump refuses a server newer than itself.
+- The Sail image installs `postgresql-client-$POSTGRES_VERSION`, and the default is 18. `compose.yaml` now sets that build argument to 19, so the vendored Dockerfile stays untouched. Rebuild the app image with `docker compose build laravel.test` after pulling this change. The build needs `WWWUSER` and `WWWGROUP` set (both 1000 in `.env.example`). Without them the image build fails at `groupadd`.
+- Reason: the server is PostgreSQL 19 (D-004), and a backup that cannot run is worse than no backup.

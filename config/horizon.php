@@ -97,7 +97,11 @@ return [
     */
 
     'waits' => [
+        // A job that waits longer than this raises an alert (§6). Broadcasts and exports are allowed to wait longer.
+        'redis:updates' => 30,
         'redis:default' => 60,
+        'redis:broadcasts' => 900,
+        'redis:exports' => 900,
     ],
 
     /*
@@ -196,12 +200,22 @@ return [
     |
     */
 
+    /*
+     * One supervisor per queue (§6). A large broadcast or export runs in its own workers, so it never delays a reply.
+     *
+     * - updates: highest priority, one attempt only. A retried update could send a duplicate reply.
+     * - default: ordinary jobs, retried with backoff.
+     * - broadcasts: few workers, so delivery stays throttled (§7).
+     * - exports: few workers, with a long timeout.
+     *
+     * The timeouts stay below the Redis retry window (REDIS_QUEUE_RETRY_AFTER, config/queue.php), so a long job is
+     * not handed to a second worker while the first is still running.
+     */
     'defaults' => [
-        'supervisor-1' => [
+        'updates' => [
             'connection' => 'redis',
-            'queue' => ['updates', 'default'],
-            'balance' => 'auto',
-            'autoScalingStrategy' => 'time',
+            'queue' => ['updates'],
+            'balance' => 'simple',
             'maxProcesses' => 1,
             'maxTime' => 0,
             'maxJobs' => 0,
@@ -210,21 +224,64 @@ return [
             'timeout' => 60,
             'nice' => 0,
         ],
+
+        'default' => [
+            'connection' => 'redis',
+            'queue' => ['default'],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 128,
+            'tries' => 3,
+            'backoff' => [10, 60],
+            'timeout' => 120,
+            'nice' => 0,
+        ],
+
+        'broadcasts' => [
+            'connection' => 'redis',
+            'queue' => ['broadcasts'],
+            'balance' => 'simple',
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 256,
+            'tries' => 3,
+            'backoff' => [30, 120],
+            'timeout' => 300,
+            'nice' => 0,
+        ],
+
+        'exports' => [
+            'connection' => 'redis',
+            'queue' => ['exports'],
+            'balance' => 'simple',
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 512,
+            'tries' => 2,
+            'backoff' => [60],
+            'timeout' => 600,
+            'nice' => 0,
+        ],
     ],
 
     'environments' => [
         'production' => [
-            'supervisor-1' => [
-                'maxProcesses' => 10,
-                'balanceMaxShift' => 1,
-                'balanceCooldown' => 3,
-            ],
+            'updates' => ['maxProcesses' => 6],
+            'default' => ['maxProcesses' => 4],
+            'broadcasts' => ['maxProcesses' => 1],
+            'exports' => ['maxProcesses' => 1],
         ],
 
         'local' => [
-            'supervisor-1' => [
-                'maxProcesses' => 3,
-            ],
+            'updates' => ['maxProcesses' => 2],
+            'default' => ['maxProcesses' => 1],
+            'broadcasts' => ['maxProcesses' => 1],
+            'exports' => ['maxProcesses' => 1],
         ],
     ],
 

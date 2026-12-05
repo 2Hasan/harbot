@@ -59,7 +59,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Tests: 132 Pest tests pass, including 10 for assignments and 3 for the panel tables and pages. Pint passes on 158 files. Larastan level 9 reports no errors.
 - Not yet checked in a browser. The panel tests render the pages and toggle a plugin, but nothing has been clicked through by hand.
 
-### Phase 6: Users and conversations (built, waiting for your review)
+### Phase 6: Users and conversations (approved and pushed as `1722f7e`)
 - Six tables from §10: `telegram_users`, `bot_user`, `chats`, `messages` (with a full-text index on `search_text`), `tags`, and `bot_user_tag` (D-057).
 - Every update is recorded in the first pipeline stage: the user, the chat, and the message. Edits are stored on the original message and never dispatched. Media keeps its kind and `file_id` only (D-057).
 - Every successful send and edit is captured centrally by a Guzzle middleware, with its source: plugin, panel, or system. The token is never stored (D-058).
@@ -71,11 +71,24 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Tests: 167 Pest tests pass, including 35 for this phase. Pint passes on 198 files. Larastan level 9 reports no errors.
 - Not yet checked in a browser, and not against live Telegram. The scheduler has to run (`schedule:run` each minute, or `schedule:work`).
 
+### Phase 7: Operations (built, waiting for your review)
+- Flood control per bot: a limit (default 20 a minute) and a cooldown (default 60 seconds), kept on Laravel's Redis rate limiter. An ignored message is recorded and marked. The user is told once, in a private chat. The owner is exempt. Repeat offenders are counted and shown in the users table (D-065).
+- Maintenance mode per bot: a message in private chats, a quiet group, membership changes still recorded (D-066).
+- Alerts through the alerts bot to the owner: six kinds, each on or off. Repeats are grouped in 10-minute windows with their count. A failed delivery goes to the log. A test alert ignores the switches (D-067).
+- Webhook monitor every five minutes: alerts for a new error and for a growing queue above 100 (D-068).
+- Backups: database and `storage/plugins` daily, seven days then four weeks kept. The panel lists, downloads, and starts a backup. The README has the restore procedure and the `APP_KEY` warning (D-069).
+- Horizon: one supervisor per queue, retry window 660 seconds, long-wait alerts, and a navigation link (D-070).
+- Per-bot settings through audited actions (D-071). Pipeline order: recording, ban, edit skip, flood, maintenance (D-072).
+- Postgres client raised to 19 in `compose.yaml`, because `pg_dump` 18 refuses a 19 server (D-073).
+- Tests: 203 Pest tests pass, including 36 for this phase. Pint passes on 222 files. Larastan level 9 reports no errors.
+- Not yet checked in a browser, and not against live Telegram. Health check, broadcast, and scheduled-task alerts come with phases 8 to 10. The overview that shows fallback alerts is phase 11.
+- The image needs `WWWUSER` and `WWWGROUP` set. Both are 1000 in `.env.example`.
+
 ## In progress
-- **Phase 6 is complete and waiting for your approval (§15).** Stop here until you approve it.
+- **Phase 7 is complete and waiting for your approval (§15).** Stop here until you approve it.
 
 ## Next
-- After approval of phase 6: phase 7, operations (flood control, maintenance mode, alerts, backups, Horizon queue configuration).
+- After approval of phase 7: phase 8, broadcasts (composer, audience filters, preview and test, scheduling, throttled delivery, progress).
 - Phases 8 to 10 set the `broadcast` and `task` sources, which the enum already has. The source links column (§9) comes with source links.
 
 ## Known issues

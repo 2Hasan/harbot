@@ -7,15 +7,18 @@ use App\Bots\BotManager;
 use App\Enums\BotStatus;
 use App\Filament\Resources\Bots\BotResource;
 use App\Models\Bot;
+use App\Operations\BotOperations;
 use App\Telegram\TelegramApiException;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Database\Eloquent\Model;
+use InvalidArgumentException;
 
 class ViewBot extends ViewRecord
 {
@@ -48,6 +51,75 @@ class ViewBot extends ViewRecord
                     $drop = (bool) ($data['drop_pending_updates'] ?? false);
 
                     $this->perform(fn () => app(BotManager::class)->pause($record, $drop), 'bots.notifications.paused');
+                }),
+
+            Action::make('maintenance_start')
+                ->label(__('operations.panel.maintenance_start'))
+                ->color('warning')
+                ->visible(fn (Bot $record): bool => ! $record->trashed() && ! $record->in_maintenance)
+                ->schema([
+                    Textarea::make('message')
+                        ->label(__('operations.panel.maintenance_message'))
+                        ->helperText(__('operations.panel.maintenance_help'))
+                        ->rows(3)
+                        ->maxLength(1000),
+                ])
+                ->action(function (Bot $record, array $data): void {
+                    app(BotOperations::class)->startMaintenance($record, is_string($data['message'] ?? null) ? $data['message'] : null);
+
+                    $record->refresh();
+
+                    Notification::make()->success()->title(__('operations.panel.maintenance_saved'))->send();
+                }),
+
+            Action::make('maintenance_stop')
+                ->label(__('operations.panel.maintenance_stop'))
+                ->color('gray')
+                ->visible(fn (Bot $record): bool => ! $record->trashed() && $record->in_maintenance)
+                ->action(function (Bot $record): void {
+                    app(BotOperations::class)->endMaintenance($record);
+
+                    $record->refresh();
+
+                    Notification::make()->success()->title(__('operations.panel.maintenance_saved'))->send();
+                }),
+
+            Action::make('limits')
+                ->label(__('operations.panel.limits'))
+                ->color('gray')
+                ->visible(fn (Bot $record): bool => ! $record->trashed())
+                ->schema([
+                    TextInput::make('limit')
+                        ->label(__('operations.panel.limit'))
+                        ->numeric()
+                        ->integer()
+                        ->required()
+                        ->minValue(BotOperations::MIN_LIMIT)
+                        ->maxValue(BotOperations::MAX_LIMIT),
+                    TextInput::make('cooldown')
+                        ->label(__('operations.panel.cooldown'))
+                        ->numeric()
+                        ->integer()
+                        ->required()
+                        ->minValue(BotOperations::MIN_COOLDOWN)
+                        ->maxValue(BotOperations::MAX_COOLDOWN),
+                ])
+                ->fillForm(fn (Bot $record): array => [
+                    'limit' => $record->flood_limit,
+                    'cooldown' => $record->flood_cooldown,
+                ])
+                ->action(function (Bot $record, array $data): void {
+                    try {
+                        app(BotOperations::class)->setLimits($record, (int) $data['limit'], (int) $data['cooldown']);
+                    } catch (InvalidArgumentException) {
+                        Notification::make()->danger()->title(__('operations.panel.out_of_range'))->send();
+
+                        return;
+                    }
+
+                    $record->refresh();
+
+                    Notification::make()->success()->title(__('operations.panel.limits_saved'))->send();
                 }),
 
             Action::make('refresh_info')

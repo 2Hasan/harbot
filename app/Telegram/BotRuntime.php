@@ -5,6 +5,8 @@ namespace App\Telegram;
 use App\Models\Bot;
 use App\Plugins\PluginNutgram;
 use App\Plugins\PluginRuntime;
+use App\Telegram\Pipeline\ControlFlood;
+use App\Telegram\Pipeline\MaintenanceMode;
 use App\Telegram\Pipeline\RecordUpdate;
 use App\Telegram\Pipeline\SkipBannedUsers;
 use App\Telegram\Pipeline\SkipEditedMessages;
@@ -17,7 +19,8 @@ final class BotRuntime
 {
     /**
      * The pipeline stages, in the order they run (§3). Recording comes first, so a banned user's message is still kept,
-     * and an edited message is recorded before it is skipped. Later phases add the flood and maintenance stages.
+     * and an edited message is recorded before it is skipped. Flood control and maintenance come after, so a user who is
+     * ignored or told about maintenance is still recorded, and edits never count toward the limit (§6).
      *
      * @var list<class-string>
      */
@@ -25,6 +28,8 @@ final class BotRuntime
         RecordUpdate::class,
         SkipBannedUsers::class,
         SkipEditedMessages::class,
+        ControlFlood::class,
+        MaintenanceMode::class,
     ];
 
     public function __construct(

@@ -62,6 +62,12 @@ class UsersRelationManager extends RelationManager
                     ->label(__('users.panel.tags'))
                     ->state(fn (BotUser $record): array => $this->tagNames($record))
                     ->badge(),
+                TextColumn::make('rate_limited_count')
+                    ->label(__('operations.panel.limit_hits'))
+                    ->numeric()
+                    ->badge()
+                    ->color(fn (BotUser $record): string => $record->rate_limited_count >= config()->integer('platform.flood.repeat_threshold', 3) ? 'danger' : 'gray')
+                    ->sortable(),
                 TextColumn::make('message_count')
                     ->label(__('users.panel.messages'))
                     ->numeric()

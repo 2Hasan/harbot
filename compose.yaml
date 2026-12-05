@@ -5,6 +5,8 @@ services:
             dockerfile: Dockerfile
             args:
                 WWWGROUP: '${WWWGROUP}'
+                # The pg_dump client must match the server's major version, or backups refuse to run (§6, D-073).
+                POSTGRES_VERSION: '19'
         image: sail-8.5/app
         extra_hosts:
             - 'host.docker.internal:host-gateway'

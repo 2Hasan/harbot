@@ -3,14 +3,20 @@
 namespace App\Providers;
 
 use App\Audit\AuditLogger;
+use App\Enums\AlertType;
+use App\Operations\Alerts;
 use App\Plugins\PluginRegistry;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Horizon\Events\LongWaitDetected;
+use Spatie\Backup\Events\BackupHasFailed;
+use Spatie\Backup\Events\CleanupHasFailed;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -34,6 +40,31 @@ class AppServiceProvider extends ServiceProvider
             'guard' => $event->guard,
         ]));
 
+        // Alerts for what the owner should hear about (§6). Each kind is grouped, so a repeated failure sends one message.
+        Event::listen(JobFailed::class, function (JobFailed $event): void {
+            $name = $event->job->resolveName();
+            $queue = $event->job->getQueue();
+
+            $this->alerts()->grouped(AlertType::FailedJob, $name, fn (int $count): string => __('operations.alerts.failed_job', [
+                'job' => $name,
+                'queue' => $queue,
+                'count' => $count,
+            ]));
+        });
+
+        Event::listen(LongWaitDetected::class, function (LongWaitDetected $event): void {
+            $queue = $event->queue;
+
+            $this->alerts()->grouped(AlertType::QueueBacklog, $queue, fn (): string => __('operations.alerts.queue_backlog', [
+                'queue' => $queue,
+                'seconds' => $event->seconds,
+            ]));
+        });
+
+        Event::listen([BackupHasFailed::class, CleanupHasFailed::class], function (): void {
+            $this->alerts()->grouped(AlertType::Backup, 'backup', fn (): string => __('operations.alerts.backup_failed'));
+        });
+
         // Each installed plugin's namespace is loaded from its own src/ folder (§4, runtime loading).
         $this->app->make(PluginRegistry::class)->registerAutoloaders();
     }
@@ -41,6 +72,11 @@ class AppServiceProvider extends ServiceProvider
     private function audit(): AuditLogger
     {
         return $this->app->make(AuditLogger::class);
+    }
+
+    private function alerts(): Alerts
+    {
+        return $this->app->make(Alerts::class);
     }
 
     /**

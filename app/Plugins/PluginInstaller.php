@@ -4,9 +4,11 @@ namespace App\Plugins;
 
 use App\Audit\AuditLogger;
 use App\Bots\BotManager;
+use App\Enums\AlertType;
 use App\Models\Bot;
 use App\Models\Plugin;
 use App\Models\PluginAssignment;
+use App\Operations\Alerts;
 use App\Plugins\Contracts\HasLifecycle;
 use App\Telegram\TelegramApiException;
 use Illuminate\Support\Facades\Artisan;
@@ -30,6 +32,7 @@ final class PluginInstaller
         private readonly AuditLogger $audit,
         private readonly BotManager $bots,
         private readonly PluginAssignments $assignments,
+        private readonly Alerts $alerts,
     ) {}
 
     /**
@@ -88,6 +91,10 @@ final class PluginInstaller
         $this->assignments->ensureForPlugin($plugin);
         $this->hook($staged->slug, 'installed');
         $this->audit->record('plugin.installed', $plugin, ['version' => $plugin->version]);
+        $this->alerts->send(AlertType::PluginLifecycle, __('operations.alerts.plugin_installed', [
+            'plugin' => $plugin->name,
+            'version' => $plugin->version,
+        ]));
         $this->restartWorkers();
 
         return $plugin;
@@ -135,6 +142,10 @@ final class PluginInstaller
         $this->hook($staged->slug, 'updated', $from);
         $this->syncBotsWith($plugin);
         $this->audit->record('plugin.updated', $plugin, ['from' => $from, 'to' => $plugin->version]);
+        $this->alerts->send(AlertType::PluginLifecycle, __('operations.alerts.plugin_updated', [
+            'plugin' => $plugin->name,
+            'version' => $plugin->version,
+        ]));
         $this->restartWorkers();
 
         return $plugin;
@@ -186,6 +197,7 @@ final class PluginInstaller
         }
 
         $this->audit->record('plugin.uninstalled', null, ['slug' => $slug, 'data_dropped' => $dropData]);
+        $this->alerts->send(AlertType::PluginLifecycle, __('operations.alerts.plugin_removed', ['plugin' => $slug]));
         $this->restartWorkers();
     }
 

@@ -13,4 +13,27 @@ return [
 
     'version' => '1.0.0',
 
+    /*
+    |--------------------------------------------------------------------------
+    | Operations (§6)
+    |--------------------------------------------------------------------------
+    |
+    | Defaults for a new bot's flood control and for alerts. A bot can change its own limits in the panel.
+    |
+    */
+
+    'flood' => [
+        'limit' => 20,
+        'cooldown' => 60,
+        // A user who hits the limit this many times is marked in the users table (§6).
+        'repeat_threshold' => 3,
+    ],
+
+    'alerts' => [
+        // Alerts of one kind are grouped: at most one per key in this window (§6).
+        'group_seconds' => 600,
+        // A webhook with at least this many waiting updates, and growing, raises an alert (§6).
+        'pending_updates_threshold' => 100,
+    ],
+
 ];

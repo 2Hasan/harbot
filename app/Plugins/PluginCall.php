@@ -2,8 +2,11 @@
 
 namespace App\Plugins;
 
+use App\Enums\AlertType;
 use App\Enums\MessageSource;
+use App\Filament\Resources\Bots\BotResource;
 use App\Models\Bot;
+use App\Operations\Alerts;
 use App\Telegram\Outgoing\OutgoingSource;
 use App\Telegram\Redact;
 use Closure;
@@ -63,6 +66,14 @@ final class PluginCall
             $e::class,
             Redact::token($e->getMessage(), $bot->token),
         ), ['bot_id' => $bot->id, 'plugin' => $slug]);
+
+        // Repeated failures of one plugin send one alert per window, with how many happened (§6).
+        $alerts = app(Alerts::class);
+
+        $alerts->grouped(AlertType::PluginFailure, $slug, fn (int $count): string => __('operations.alerts.plugin_failure', [
+            'plugin' => $slug,
+            'count' => $count,
+        ]).$alerts->link(BotResource::getUrl('view', ['record' => $bot])));
 
         if (! self::isPrivateChat($nutgram)) {
             return;

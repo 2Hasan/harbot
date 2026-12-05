@@ -40,6 +40,11 @@ class BotInfolist
                             ->badge()
                             ->formatStateUsing(fn (BotStatus $state): string => $state->label())
                             ->color(fn (BotStatus $state): string => $state === BotStatus::Active ? 'success' : 'gray'),
+                        TextEntry::make('in_maintenance')
+                            ->label(__('operations.panel.maintenance'))
+                            ->formatStateUsing(fn (bool $state): string => $state ? __('operations.panel.maintenance_on') : __('operations.panel.maintenance_off'))
+                            ->badge()
+                            ->color(fn (bool $state): string => $state ? 'warning' : 'gray'),
                         TextEntry::make('time_zone')
                             ->label(__('bots.fields.time_zone')),
                         TextEntry::make('created_at')

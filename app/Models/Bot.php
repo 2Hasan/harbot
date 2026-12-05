@@ -44,6 +44,10 @@ class Bot extends Model
         'webhook_last_error',
         'webhook_last_error_at',
         'webhook_checked_at',
+        'flood_limit',
+        'flood_cooldown',
+        'in_maintenance',
+        'maintenance_message',
     ];
 
     /** @var list<string> */
@@ -72,6 +76,9 @@ class Bot extends Model
             'webhook_pending_updates' => 'integer',
             'webhook_last_error_at' => 'datetime',
             'webhook_checked_at' => 'datetime',
+            'flood_limit' => 'integer',
+            'flood_cooldown' => 'integer',
+            'in_maintenance' => 'boolean',
         ];
     }
 
