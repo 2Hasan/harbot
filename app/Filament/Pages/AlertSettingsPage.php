@@ -9,7 +9,6 @@ use App\Operations\Alerts;
 use App\Operations\OperatorSettings;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -62,7 +61,6 @@ class AlertSettingsPage extends Page
                     $operator = app(OperatorSettings::class);
 
                     $operator->setAlertsBotId(is_numeric($data['alerts_bot_id'] ?? null) ? (int) $data['alerts_bot_id'] : null);
-                    $operator->setOwnerTelegramId(is_numeric($data['owner_telegram_id'] ?? null) ? (int) $data['owner_telegram_id'] : null);
 
                     $types = [];
 
@@ -105,12 +103,6 @@ class AlertSettingsPage extends Page
                     ->all())
                 ->searchable()
                 ->helperText(__('operations.panel.alerts_bot_help')),
-
-            TextInput::make('owner_telegram_id')
-                ->label(__('operations.panel.owner'))
-                ->numeric()
-                ->integer()
-                ->helperText(__('operations.panel.owner_help')),
         ];
 
         foreach (AlertType::cases() as $type) {
@@ -129,7 +121,6 @@ class AlertSettingsPage extends Page
         $operator = app(OperatorSettings::class);
         $state = [
             'alerts_bot_id' => $operator->alertsBot()?->id,
-            'owner_telegram_id' => $operator->ownerTelegramId(),
         ];
 
         foreach ($operator->alertTypes() as $kind => $enabled) {

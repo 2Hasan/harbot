@@ -122,14 +122,16 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Corner radii follow §12 on the system health, backups, simulator, and user pages: 6px for panels, 3px for buttons and inputs. Chat bubbles keep their softer radius.
 - Motion is already turned off by `prefers-reduced-motion` in the theme. Each overview status is a square with a word beside it, and each link has a visible focus ring.
 - The README covers local setup on Windows with `docker compose`, the bot test options, the test and analysis commands, the plugin guide, and the production notes.
-- Tests: 302 Pest tests pass (790 assertions), including 5 for the overview in `tests/Feature/Overview`. Pint passes on 324 files. Larastan level 9 reports no errors.
-- Not done in this phase, and listed as known gaps: a browser check of the screens against §12 (not run here), the global Users page (§12, Pages 5: all Telegram users across bots, with filters, tags, and per-bot chat view), and the general Settings page (§12, Pages 10: account, two-factor sign-in, time zone, unknown-command reply). Users are reached today through each bot's Users tab and the global search.
+- The global Users page (§12, Pages 5, D-093): every bot's users in one list, with filters for bot, status, tag, and tracking link, a search by name or username, and an export of one bot's users. A row opens the user's page, with its chat, tags, and bans.
+- The Settings page (§12, Pages 10, D-094): the account (name, email, password), the two-factor state with a link to the profile page where it is set up, the owner's Telegram id, the default time zone for new bots, and the reply to an unknown command. Alerts and message retention keep their own pages, linked from Settings.
+- Tests: 319 Pest tests pass (861 assertions). They include 5 for the overview in `tests/Feature/Overview`, 7 for the Users page in `tests/Feature/Users`, and 10 for the Settings page in `tests/Feature/Settings`. Pint passes on 333 files. Larastan level 9 reports no errors.
+- Not done in this phase: a browser check of the screens against §12 (not run here). Two-factor setup and recovery codes are Filament's own screens on the profile page, and were not clicked through.
 
 ## In progress
-- Phase 11 is built. Its verification and push are the last steps.
+- Phase 11 is built and verified. Only the browser check against §12 is left open.
 
 ## Next
-- The gaps in phase 11 (the global Users page, the Settings page, and a browser check against §12).
+- A browser check of the panel against §12: light and dark mode, phone width, and the two-factor setup on the profile page. It needs a sign-in with two-factor, so it is for the owner to run or to sign in for.
 
 ## Known issues
 - Phase 2 has not been checked against real Telegram. No live bot token was used. Everything runs against a fake transport. Check the webhook end to end with a real bot before relying on it.

@@ -32,6 +32,8 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path($this->panelPath())
             ->login()
+            // The profile page is where two-factor sign-in is set up and turned off again (§12, Settings).
+            ->profile(isSimple: false)
             ->multiFactorAuthentication([
                 AppAuthentication::make()->recoverable(),
             ])

@@ -12,10 +12,11 @@ beforeEach(function () {
     $this->actingAs(User::factory()->create());
 });
 
-it('saves the alerts bot, the owner, and the kinds of alert from the settings page', function () {
+it('saves the alerts bot and the kinds of alert, and leaves the owner id that the settings page holds', function () {
     $bot = makeBot();
+    app(OperatorSettings::class)->setOwnerTelegramId(990001);
 
-    $data = ['alerts_bot_id' => $bot->id, 'owner_telegram_id' => 990001];
+    $data = ['alerts_bot_id' => $bot->id];
 
     foreach (AlertType::cases() as $type) {
         $data['type_'.$type->value] = $type !== AlertType::Backup;

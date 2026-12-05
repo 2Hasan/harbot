@@ -9,6 +9,7 @@ use App\Plugins\PluginCall;
 use App\Plugins\PluginContext;
 use App\Plugins\PluginNutgram;
 use App\Plugins\PluginRegistry;
+use App\Settings\GeneralSettings;
 use App\Telegram\Updates\UpdateTrace;
 use Illuminate\Support\Str;
 
@@ -66,7 +67,7 @@ final class BuiltInHandlers
         // An unknown command gets a reply in private chats only. Groups stay silent (§3).
         if (str_starts_with($text, '/')) {
             if (PluginCall::isPrivateChat($nutgram)) {
-                $nutgram->sendMessage(__('telegram.replies.unknown_command'));
+                $nutgram->sendMessage(app(GeneralSettings::class)->unknownCommandReply() ?? __('telegram.replies.unknown_command'));
                 app(UpdateTrace::class)->handledBy('system');
             }
 

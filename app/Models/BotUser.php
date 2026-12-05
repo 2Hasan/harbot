@@ -52,11 +52,13 @@ class BotUser extends Model
     }
 
     /**
+     * The bot this user belongs to. A deleted bot is included, so the history keeps its name (§3).
+     *
      * @return BelongsTo<Bot, $this>
      */
     public function bot(): BelongsTo
     {
-        return $this->belongsTo(Bot::class);
+        return $this->belongsTo(Bot::class)->withTrashed();
     }
 
     /**

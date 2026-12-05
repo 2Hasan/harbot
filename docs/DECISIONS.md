@@ -473,3 +473,19 @@ Every significant technical decision, with a short reason. Newest decisions are 
 - The overview is the panel's home page. It lists what needs attention first: failed updates and failed plugin tasks in the last 24 hours, failing system checks (which include each bot's webhook), bots in maintenance, and broadcasts being sent. A single sentence says when nothing needs attention.
 - The activity section shows the updates and the failed ones of the last 24 hours, the five most used commands, and a chart of messages received and active users per day across all bots. The active-user line adds up each bot's count, so a user active on two bots counts twice.
 - Nothing on the overview is stored. It reads the update log, the plugin task runs, the cached health checks, and the statistics.
+
+## D-093 Users page (phase 11)
+- The Users page lists the users of every bot, one row per bot and user, the same as the bot's own Users tab. A person who uses two bots has two rows, each with that bot's status, tags, source, and counts. The bot is a column.
+- Filters: bot, status, tag, and tracking link. A tag belongs to one bot, so the tag filter matches the tag and the bot of the row. Two bots can each have a tag called "vip" without mixing. The search finds a name or username in any bot.
+- An export is for one bot, because each bot has its own users and time zone. It reuses the users export (D-089) with the date range in that bot's time zone.
+- `BotUser::bot()` includes deleted bots. A deleted bot keeps its users and their history, so the name still shows. Force-deleting a bot removes its users, tags, and links through the database cascade.
+- The query parts that the bot's tab and this page share (the tag names of a user, the tag filter, and the search across names and usernames) live in `App\Conversations\UserListing`.
+
+## D-094 Settings page (phase 11)
+- Settings is one page with cards: the account, two-factor sign-in, the general settings, and a summary of alerts and message retention. Alerts and retention keep their own pages and forms, linked from Settings, so their tests and forms stay as they were.
+- The owner's Telegram id moved from the alerts page to Settings, since the spec lists it there. The stored key is unchanged (`operator.telegram_id`). The alerts page still shows it and uses it for test sends.
+- The account changes the name and the email. The email must be unique. The audit entry records the names of the fields that changed, not their values.
+- The password change asks for the current password, then a new one of at least 12 characters (the same minimum as `admin:create`), then a confirmation. It signs out every other session (`Auth::logoutOtherDevices`) and keeps this one signed in.
+- Two-factor sign-in is set up, turned off, and given new recovery codes on the profile page. The panel now has that page (`->profile(isSimple: false)`), and Settings shows the state with a link to it. The screens are Filament's own. They were not rebuilt here.
+- The default time zone is stored as `general.default_time_zone` through `AppSettings`, so changes are audited. New bots start in it. The configured zone (`telegram.default_time_zone`) is the fallback when nothing is stored or the stored value is not a valid zone. Existing bots keep their zone.
+- The reply to an unknown command is stored as `general.unknown_command_reply`, at most 500 characters. An empty value restores the built-in text. It is still sent only in private chats, and groups stay silent (§3).

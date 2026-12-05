@@ -6,6 +6,7 @@ use App\Audit\AuditLogger;
 use App\Enums\BotStatus;
 use App\Models\Bot;
 use App\Plugins\PluginAssignments;
+use App\Settings\GeneralSettings;
 use App\Telegram\BotCommands;
 use App\Telegram\TelegramApi;
 use App\Telegram\TelegramApiException;
@@ -25,6 +26,7 @@ final class BotManager
         private readonly AuditLogger $audit,
         private readonly BotCommands $commands,
         private readonly PluginAssignments $assignments,
+        private readonly GeneralSettings $general,
     ) {}
 
     /**
@@ -50,7 +52,7 @@ final class BotManager
             'token' => $token,
             'webhook_secret' => Str::random(48),
             'status' => BotStatus::Paused,
-            'time_zone' => config()->string('telegram.default_time_zone', 'Asia/Bahrain'),
+            'time_zone' => $this->general->defaultTimeZone(),
         ]);
 
         $this->audit->record('bot.added', $bot, ['username' => $identity->username]);

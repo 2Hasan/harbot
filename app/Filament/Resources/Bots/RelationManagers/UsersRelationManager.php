@@ -2,19 +2,18 @@
 
 namespace App\Filament\Resources\Bots\RelationManagers;
 
+use App\Conversations\UserListing;
 use App\Enums\UserStatus;
 use App\Filament\Resources\Bots\BotResource;
 use App\Models\Bot;
 use App\Models\BotUser;
 use App\Models\Tag;
-use App\Models\TelegramUser;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
 
 /**
  * The bot's users (§5, §12): everyone the bot has seen, with status, tags, and activity. A row opens the user's page.
@@ -22,9 +21,6 @@ use Illuminate\Support\Facades\DB;
 class UsersRelationManager extends RelationManager
 {
     protected static string $relationship = 'botUsers';
-
-    /** The database joins a user's tag names with this, and the table splits them again. */
-    private const TAG_SEPARATOR = '||';
 
     public static function getTitle(Model $ownerRecord, string $pageClass): string
     {
@@ -41,14 +37,14 @@ class UsersRelationManager extends RelationManager
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query
                 ->with('telegramUser')
-                ->addSelect(['bot_user.*', 'tag_names' => $this->tagNamesQuery()]))
+                ->addSelect(['bot_user.*', 'tag_names' => UserListing::tagNamesQuery()]))
             ->columns([
                 TextColumn::make('name')
                     ->label(__('users.panel.name'))
                     ->state(fn (BotUser $record): string => $record->telegramUser?->displayName() ?? '')
                     ->description(fn (BotUser $record): ?string => $this->usernameOf($record))
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query
-                        ->whereIn('bot_user.telegram_user_id', $this->matchingUsers($search))),
+                        ->whereIn('bot_user.telegram_user_id', UserListing::matchingUsers($search))),
                 TextColumn::make('status')
                     ->label(__('users.panel.status'))
                     ->formatStateUsing(fn (UserStatus $state): string => $state->label())
@@ -60,7 +56,7 @@ class UsersRelationManager extends RelationManager
                     }),
                 TextColumn::make('tags')
                     ->label(__('users.panel.tags'))
-                    ->state(fn (BotUser $record): array => $this->tagNames($record))
+                    ->state(fn (BotUser $record): array => UserListing::tagNames($record))
                     ->badge(),
                 TextColumn::make('rate_limited_count')
                     ->label(__('operations.panel.limit_hits'))
@@ -91,11 +87,8 @@ class UsersRelationManager extends RelationManager
                         ->orderBy('name')
                         ->pluck('name', 'id')
                         ->all())
-                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
-                        ? $query->whereIn('bot_user.telegram_user_id', DB::table('bot_user_tag')
-                            ->select('telegram_user_id')
-                            ->where('bot_id', $this->bot()->id)
-                            ->where('tag_id', $data['value']))
+                    ->query(fn (Builder $query, array $data): Builder => is_numeric($data['value'] ?? null)
+                        ? UserListing::whereTagged($query, (int) $data['value'])
                         : $query),
             ])
             ->recordUrl(fn (BotUser $record): string => BotResource::getUrl('user', [
@@ -119,45 +112,5 @@ class UsersRelationManager extends RelationManager
         $username = $record->telegramUser?->username;
 
         return $username !== null ? '@'.$username : null;
-    }
-
-    /**
-     * The tag names of every user, as one subquery, so the table costs one query and not one per row.
-     */
-    private function tagNamesQuery(): \Illuminate\Database\Query\Builder
-    {
-        return DB::table('bot_user_tag')
-            ->join('tags', 'tags.id', '=', 'bot_user_tag.tag_id')
-            ->selectRaw('string_agg(tags.name, ? ORDER BY tags.name)', [self::TAG_SEPARATOR])
-            ->whereColumn('bot_user_tag.bot_id', 'bot_user.bot_id')
-            ->whereColumn('bot_user_tag.telegram_user_id', 'bot_user.telegram_user_id');
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function tagNames(BotUser $record): array
-    {
-        $names = $record->getAttribute('tag_names');
-
-        return is_string($names) && $names !== '' ? explode(self::TAG_SEPARATOR, $names) : [];
-    }
-
-    /**
-     * The telegram user ids whose name or username contains the search text, with LIKE characters escaped.
-     *
-     * @return Builder<TelegramUser>
-     */
-    private function matchingUsers(string $search): Builder
-    {
-        $pattern = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
-
-        return TelegramUser::query()
-            ->select('id')
-            ->where(function (Builder $query) use ($pattern): void {
-                $query->where('first_name', 'ilike', $pattern)
-                    ->orWhere('last_name', 'ilike', $pattern)
-                    ->orWhere('username', 'ilike', $pattern);
-            });
     }
 }
