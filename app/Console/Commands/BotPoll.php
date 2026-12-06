@@ -6,10 +6,10 @@ namespace App\Console\Commands;
 
 use App\Models\Bot;
 use App\Telegram\BotRuntime;
+use App\Telegram\ResilientPolling;
 use App\Telegram\TelegramApi;
 use App\Telegram\TelegramApiException;
 use Illuminate\Console\Command;
-use SergiX44\Nutgram\RunningMode\Polling;
 
 class BotPoll extends Command
 {
@@ -43,7 +43,14 @@ class BotPoll extends Command
         }
 
         $nutgram = $runtime->make($bot);
-        $nutgram->setRunningMode(Polling::class);
+        $nutgram->setRunningMode(new ResilientPolling(
+            report: function (string $line): void {
+                $this->components->warn($line);
+            },
+            pause: static function (int $seconds): void {
+                sleep($seconds);
+            },
+        ));
 
         $this->components->info('Polling. Press Ctrl+C to stop.');
         $nutgram->run();

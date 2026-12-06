@@ -33,6 +33,11 @@ class CreateBot extends CreateRecord
         return parent::getCreateFormAction()->label(__('bots.add'));
     }
 
+    protected function getCreateAnotherFormAction(): Action
+    {
+        return parent::getCreateAnotherFormAction()->label(__('bots.add_another'));
+    }
+
     /**
      * Adds the bot through the bot manager, which asks Telegram who the bot is (§3).
      */

@@ -11,6 +11,7 @@ return [
     'navigation' => 'البوتات',
     'singular' => 'بوت',
     'add' => 'ربط بوت',
+    'add_another' => 'ربط بوت وبدء ربط آخر',
 
     'status' => [
         'active' => 'نشط',

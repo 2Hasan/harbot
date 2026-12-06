@@ -19,7 +19,7 @@ final class FakeTelegram
     public array $requests = [];
 
     /**
-     * @param  list<Response>  $responses  Answered in order, one per request.
+     * @param  list<Response|\Throwable>  $responses  Answered in order, one per request. A Throwable is raised instead, as a lost connection.
      */
     public static function install(array $responses = []): self
     {
