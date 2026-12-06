@@ -8,6 +8,7 @@ use App\Audit\AuditLogger;
 use App\Enums\AlertType;
 use App\Operations\Alerts;
 use App\Plugins\PluginRegistry;
+use App\Settings\GeneralSettings;
 use App\Telegram\Updates\UpdateTrace;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Horizon\Events\LongWaitDetected;
 use Spatie\Backup\Events\BackupHasFailed;
@@ -76,6 +78,9 @@ class AppServiceProvider extends ServiceProvider
 
         // The time of the last good backup is read by the system health check (§8).
         Event::listen(BackupWasSuccessful::class, fn () => Cache::forever('backup:last_success', now()->toIso8601String()));
+
+        // A queued job runs in the owner's language, as the panel and the bot do (D-097).
+        Queue::before(fn () => $this->app->make(GeneralSettings::class)->applyLocale());
 
         // Each installed plugin's namespace is loaded from its own src/ folder (§4, runtime loading).
         $this->app->make(PluginRegistry::class)->registerAutoloaders();

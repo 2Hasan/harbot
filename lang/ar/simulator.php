@@ -21,5 +21,6 @@ return [
     'duration' => 'المدة: :ms مللي ثانية.',
     'skipped' => 'أوقفها النظام: :note.',
     'error_title' => 'حدث خطأ أثناء المعالجة',
+    'button' => 'زر: :data',
 
 ];

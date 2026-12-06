@@ -502,3 +502,20 @@ Every significant technical decision, with a short reason. Newest decisions are 
 - Any other Telegram error still stops the command, so a revoked token (401) or a second poller with the same token (409) is reported instead of retried.
 - An error in one handler is reported, and the next update still runs.
 - Checked with the fake transport in `tests/Feature/Telegram/ResilientPollingTest.php`. Checked against live Telegram on 6 December 2026: after the restart, `/start` got its reply and the log showed no error.
+
+## D-097 English added, and the default language (phase 11)
+- The interface has two languages: `lang/en` is the default and `lang/ar` stays. `APP_LOCALE=ar` switches to Arabic. `.env.example` and the fallback now say `en`. The local `.env` is set to `en` too.
+- The two languages have the same 616 strings, with the same `:placeholders`. `tests/Unit/Translations/LanguageParityTest.php` fails if they drift apart.
+- The test suite runs in Arabic: `phpunit.xml` sets `APP_LOCALE=ar`, so the existing assertions on Arabic text still hold. English is checked in the browser, not in the suite.
+- The text a user can see, which was hard-coded in PHP, is now translated: the simulator's button label (`simulator.button`), the list separator (`app.list_separator`), and the bot mark's alt text (`app.bot_mark_label`). Dates follow the app locale in the statistics and on the system health page, instead of a fixed `ar`. The simulator's test user is named "Tester".
+- Left in Arabic on purpose: the style page's sample text, which shows the Arabic font; the sample text that `plugin:make` writes into a new plugin; and the Arabic docblocks.
+- At first the language was set only in the environment. D-098 adds the switch in Settings. The bot's replies follow the same setting, so the bot answers in the same language as the panel.
+- Checked in the browser on 6 December 2026: the login page, the bot create page (its title and both submit buttons), and the overview. The layout is LTR with `lang="en"`.
+
+## D-098 Install page and the interface language (phase 11)
+- First run: until an owner account exists, every page leads to `/install` (`App\Http\Middleware\RedirectUntilInstalled`). The guard runs in the web group and in the panel's own middleware. The health check (`/up`) and Telegram's webhook stay open. The webhook is authenticated by its secret header.
+- The installer asks for the interface language, the default time zone for new bots, and the owner account (name, email, and a password of at least 12 characters). It is open only until the owner exists. After that, `/install` leads to the panel.
+- The owner is created by `App\Users\CreateOwner`, which the installer and `admin:create` share, so both follow the same rules (§11). The owner, the language, and the time zone are saved in one transaction, under a cache lock. Two installs at once cannot both create an owner.
+- The interface language is stored as `general.locale` (`en` or `ar`), set at install and changed in Settings. It is applied per process: `ApplyInterfaceLocale` for web requests and the panel, `BotRuntime::makeWith` for each bot client (webhook, poller, and simulator), and a `Queue::before` hook for jobs. A running `bot:poll` process takes a changed language when it restarts.
+- Until the owner stores a choice, the language is `APP_LOCALE` (`en` in `.env.example`).
+- Checked by tests: the guard and its open paths, the install itself, the refusal of a second install, the form checks, the language saved from Settings, and the locale applied on the next request. The installer was not run in the browser, because the local database already has an owner and a reset would remove the demo data. The Settings form was not checked in the browser either: its header button did not open the modal in the browser pane.

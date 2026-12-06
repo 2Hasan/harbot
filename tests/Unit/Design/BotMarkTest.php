@@ -1,6 +1,10 @@
 <?php
 
 use App\Design\BotMark;
+use Tests\TestCase;
+
+// BotMark labels its image with a translation, so these tests boot the application.
+uses(TestCase::class);
 
 it('is the same for the same telegram id', function () {
     expect(BotMark::svg(123456789))->toBe(BotMark::svg(123456789));

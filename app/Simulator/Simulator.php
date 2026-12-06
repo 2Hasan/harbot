@@ -24,7 +24,7 @@ final class Simulator
     /** A made-up Telegram id for the simulator's tester. It is never stored. */
     public const USER_ID = 900000001;
 
-    public const USER_NAME = 'مختبر';
+    public const USER_NAME = 'Tester';
 
     public function __construct(private readonly BotRuntime $runtime) {}
 
@@ -149,7 +149,9 @@ final class Simulator
     private function incomingOf(array $update): string
     {
         if (isset($update['callback_query']) && is_array($update['callback_query'])) {
-            return 'زر: '.(is_string($update['callback_query']['data'] ?? null) ? $update['callback_query']['data'] : '');
+            $data = $update['callback_query']['data'] ?? null;
+
+            return __('simulator.button', ['data' => is_string($data) ? $data : '']);
         }
 
         return is_array($update['message'] ?? null) && is_string($update['message']['text'] ?? null)

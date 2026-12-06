@@ -6,6 +6,8 @@ namespace App\Providers\Filament;
 
 use App\Design\BotMark;
 use App\Filament\Search\HarbotGlobalSearchProvider;
+use App\Http\Middleware\ApplyInterfaceLocale;
+use App\Http\Middleware\RedirectUntilInstalled;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
@@ -71,6 +73,9 @@ class AdminPanelProvider extends PanelProvider
             // No default Filament widgets. The overview is a page of its own, with its charts (§12, Pages).
             ->widgets([])
             ->middleware([
+                // The installer guard and the owner's language apply to the panel too (§11, §12).
+                RedirectUntilInstalled::class,
+                ApplyInterfaceLocale::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,

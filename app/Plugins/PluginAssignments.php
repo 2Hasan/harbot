@@ -82,7 +82,7 @@ final class PluginAssignments
         $missing = $this->missingRequired($plugin->slug, $this->storedSettings($assignment));
 
         if ($missing !== []) {
-            throw PackageException::because('needs_setup', ['fields' => implode('، ', $missing)]);
+            throw PackageException::because('needs_setup', ['fields' => implode(__('app.list_separator'), $missing)]);
         }
 
         $this->guardCommandLimit($bot, $manifest);

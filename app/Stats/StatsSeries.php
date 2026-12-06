@@ -191,11 +191,11 @@ final class StatsSeries
     }
 
     /**
-     * The day as a short Arabic label, such as "5 ديسمبر".
+     * The day as a short label in the interface language, such as "5 Dec" or "5 ديسمبر".
      */
     private function label(string $date): string
     {
-        $localized = CarbonImmutable::parse($date)->locale('ar');
+        $localized = CarbonImmutable::parse($date)->locale(app()->getLocale());
         assert($localized instanceof CarbonImmutable);
 
         return $localized->translatedFormat('j M');

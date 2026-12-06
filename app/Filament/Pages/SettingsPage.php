@@ -80,6 +80,7 @@ class SettingsPage extends Page
                     'owner_telegram_id' => app(OperatorSettings::class)->ownerTelegramId(),
                     'default_time_zone' => app(GeneralSettings::class)->defaultTimeZone(),
                     'unknown_command_reply' => app(GeneralSettings::class)->unknownCommandReply(),
+                    'locale' => app(GeneralSettings::class)->locale(),
                 ])
                 ->schema($this->generalSchema())
                 ->action(function (array $data): void {
@@ -90,6 +91,10 @@ class SettingsPage extends Page
 
                     if (is_string($data['default_time_zone'] ?? null)) {
                         $general->setDefaultTimeZone($data['default_time_zone']);
+                    }
+
+                    if (is_string($data['locale'] ?? null)) {
+                        $general->setLocale($data['locale']);
                     }
 
                     $general->setUnknownCommandReply(is_string($data['unknown_command_reply'] ?? null) ? $data['unknown_command_reply'] : null);
@@ -183,8 +188,17 @@ class SettingsPage extends Page
     private function generalSchema(): array
     {
         $zones = timezone_identifiers_list();
+        $languages = array_combine(GeneralSettings::LOCALES, array_map(
+            fn (string $locale): string => __('settings.general.languages.'.$locale),
+            GeneralSettings::LOCALES,
+        ));
 
         return [
+            Select::make('locale')
+                ->label(__('settings.general.language'))
+                ->helperText(__('settings.general.language_help'))
+                ->options($languages),
+
             TextInput::make('owner_telegram_id')
                 ->label(__('settings.general.owner'))
                 ->helperText(__('settings.general.owner_help'))

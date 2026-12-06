@@ -7,6 +7,7 @@ namespace App\Telegram;
 use App\Models\Bot;
 use App\Plugins\PluginNutgram;
 use App\Plugins\PluginRuntime;
+use App\Settings\GeneralSettings;
 use App\Telegram\Pipeline\ControlFlood;
 use App\Telegram\Pipeline\MaintenanceMode;
 use App\Telegram\Pipeline\RecordUpdate;
@@ -38,6 +39,7 @@ final class BotRuntime
         private readonly BotClientFactory $clients,
         private readonly BuiltInHandlers $builtIns,
         private readonly PluginRuntime $plugins,
+        private readonly GeneralSettings $general,
     ) {}
 
     public function make(Bot $bot): PluginNutgram
@@ -50,6 +52,9 @@ final class BotRuntime
      */
     public function makeWith(Bot $bot, PluginNutgram $nutgram): PluginNutgram
     {
+        // The owner's language applies to the bot's replies as well as to the panel (D-097).
+        $this->general->applyLocale();
+
         $nutgram->attachBot($bot);
 
         // Nutgram runs global middleware in the order it was registered (D-059), so the list is registered as written.

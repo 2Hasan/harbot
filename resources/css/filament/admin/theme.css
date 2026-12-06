@@ -11,6 +11,7 @@
 @import '@fontsource/ibm-plex-mono/400.css';
 
 @source '../../../../app/Filament';
+@source '../../../../resources/views/install.blade.php';
 @source '../../../../resources/views/filament';
 
 @theme {

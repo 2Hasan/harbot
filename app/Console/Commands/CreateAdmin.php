@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Users\CreateOwner;
 use Illuminate\Console\Command;
 
 class CreateAdmin extends Command
@@ -36,11 +37,9 @@ class CreateAdmin extends Command
             return self::FAILURE;
         }
 
-        User::query()->create([
-            'name' => config('admin.name'),
-            'email' => $email,
-            'password' => $password,
-        ]);
+        $name = config('admin.name');
+
+        app(CreateOwner::class)->handle(is_string($name) ? $name : '', $email, $password);
 
         $this->components->info('Owner account created.');
 

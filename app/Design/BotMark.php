@@ -49,10 +49,11 @@ class BotMark
         }
 
         return sprintf(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %1$d" role="img" aria-label="علامة البوت"><rect width="%1$d" height="%1$d" fill="%2$s"/>%3$s</svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %1$d" role="img" aria-label="%4$s"><rect width="%1$d" height="%1$d" fill="%2$s"/>%3$s</svg>',
             self::SIZE,
             $surface,
             implode('', $rects),
+            __('app.bot_mark_label'),
         );
     }
 

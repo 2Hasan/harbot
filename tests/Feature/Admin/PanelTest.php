@@ -1,5 +1,10 @@
 <?php
 
+use App\Models\User;
+
+// The panel is open only once the owner account exists (§11). Each test here runs after the installation.
+beforeEach(fn () => User::factory()->create());
+
 it('serves the login page under the configured panel path', function () {
     $this->get('/'.config()->string('panel.path').'/login')->assertOk();
 });

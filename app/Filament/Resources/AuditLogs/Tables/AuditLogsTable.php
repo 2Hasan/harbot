@@ -111,6 +111,6 @@ class AuditLogsTable
             $parts[] = $key.': '.json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         }
 
-        return implode('، ', $parts);
+        return implode(__('app.list_separator'), $parts);
     }
 }

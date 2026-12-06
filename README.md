@@ -20,7 +20,7 @@ The `sail` shell script does not run under Git Bash on Windows, so these command
    Copy-Item .env.example .env
    ```
 
-   Set `APP_KEY` with `php artisan key:generate`, `PANEL_PATH` (the panel's address, for example `admin`), and `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` for the owner account. Set `WWWUSER` and `WWWGROUP` to 1000 on Windows, as in `.env.example`.
+   Set `APP_KEY` with `php artisan key:generate` and `PANEL_PATH` (the panel's address, for example `admin`). Set `WWWUSER` and `WWWGROUP` to 1000 on Windows, as in `.env.example`.
 
 2. Start the containers and install the dependencies:
 
@@ -33,7 +33,9 @@ The `sail` shell script does not run under Git Bash on Windows, so these command
    npm run build
    ```
 
-3. Create the owner account from the values in `.env`:
+3. Open `http://localhost/install` and finish the installation: the interface language, the default time zone for new bots, and the owner account. The installer stays open until the owner account exists.
+
+   A scripted installation can create the owner from `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in `.env` instead:
 
    ```powershell
    docker compose exec laravel.test php artisan admin:create

@@ -5,7 +5,7 @@
         </section>
     @else
         <p class="text-sm text-gray-500 dark:text-gray-400">
-            {{ __('insight.health.checked_at', ['time' => $result['checked_at']->timezone(config()->string('platform.stats.time_zone', 'UTC'))->locale('ar')->translatedFormat('j M Y H:i')]) }}
+            {{ __('insight.health.checked_at', ['time' => $result['checked_at']->timezone(config()->string('platform.stats.time_zone', 'UTC'))->locale(app()->getLocale())->translatedFormat('j M Y H:i')]) }}
         </p>
 
         <section class="overflow-hidden rounded-md border border-gray-200 bg-white dark:border-white/10 dark:bg-gray-900">
