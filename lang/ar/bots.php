@@ -10,7 +10,7 @@ return [
 
     'navigation' => 'البوتات',
     'singular' => 'بوت',
-    'add' => 'إضافة بوت',
+    'add' => 'ربط بوت',
 
     'status' => [
         'active' => 'نشط',
@@ -74,7 +74,7 @@ return [
     ],
 
     'audit' => [
-        'added' => 'إضافة بوت',
+        'added' => 'ربط بوت',
         'activated' => 'تفعيل بوت',
         'paused' => 'إيقاف بوت',
         'deleted' => 'حذف بوت',

@@ -39,6 +39,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // A lazy-loaded relation is an N+1 query. It fails in local and tests, so the query is eager-loaded there (§13).
+        Model::preventLazyLoading(! $this->app->isProduction());
+
         // Sign-in, failed sign-in and sign-out are audited from the start (§8).
         Event::listen(Login::class, fn (Login $event) => $this->audit()->record('login', $this->asModel($event->user)));
         Event::listen(Logout::class, fn (Logout $event) => $this->audit()->record('logout', $this->asModel($event->user)));

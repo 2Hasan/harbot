@@ -67,7 +67,7 @@ return [
         'filter_until' => 'إلى تاريخ',
         'empty' => 'لا توجد إدخالات بعد.',
         'actions' => [
-            'bot.added' => 'إضافة بوت',
+            'bot.added' => 'ربط بوت',
             'bot.activated' => 'تفعيل بوت',
             'bot.paused' => 'إيقاف بوت مؤقتًا',
             'bot.deleted' => 'حذف بوت',

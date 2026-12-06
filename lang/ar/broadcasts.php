@@ -83,7 +83,7 @@ return [
         'buttons_help' => 'حتى 8 أزرار، يظهر كل زر في سطر مستقل.',
         'button_text' => 'نص الزر',
         'button_url' => 'الرابط',
-        'add_button' => 'إضافة زر',
+        'add_button' => 'زر جديد',
         'preview' => 'المعاينة',
         'last_seen_days' => 'آخر ظهور خلال (أيام)',
         'last_seen_days_help' => 'اتركه فارغًا لعدم التقييد.',

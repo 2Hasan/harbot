@@ -9,9 +9,8 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// The root address leads to the panel. The stock Laravel welcome page is not part of the design (§12).
+Route::redirect('/', '/'.config()->string('panel.path'));
 
 // A finished export can be downloaded by the signed-in owner only, and only until it expires (§9).
 Route::get('/exports/{export}/download', function (Export $export) {

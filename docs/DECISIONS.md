@@ -489,3 +489,9 @@ Every significant technical decision, with a short reason. Newest decisions are 
 - Two-factor sign-in is set up, turned off, and given new recovery codes on the profile page. The panel now has that page (`->profile(isSimple: false)`), and Settings shows the state with a link to it. The screens are Filament's own. They were not rebuilt here.
 - The default time zone is stored as `general.default_time_zone` through `AppSettings`, so changes are audited. New bots start in it. The configured zone (`telegram.default_time_zone`) is the fallback when nothing is stored or the stored value is not a valid zone. Existing bots keep their zone.
 - The reply to an unknown command is stored as `general.unknown_command_reply`, at most 500 characters. An empty value restores the built-in text. It is still sent only in private chats, and groups stay silent (§3).
+
+## D-095 Standards pass against §12 to §14 (phase 11)
+- Lazy loading is an error outside production: `AppServiceProvider::boot` calls `Model::preventLazyLoading(! isProduction())`. A missing eager load fails in local development and in tests, instead of showing up later as a slow page. The full suite passes with the guard on (§13, D-064).
+- The root address `/` redirects to the panel. The stock Laravel welcome view was removed, since it is not part of the design (§12).
+- In the interface, "إضافة" means a plugin only (§12). Adding a bot is "ربط بوت" in the labels, the audit log, and the insight actions. The broadcast button adder is "زر جديد". Filament's own create labels still say "إضافة", since they come from its package translations. Changing them needs overrides in `lang/vendor`, which is not committed yet.
+- A view added under `resources/views/filament` needs `npm run build` before its classes apply. Tailwind only compiles classes it has seen when the build ran. Until then the search mark rendered at its full size.

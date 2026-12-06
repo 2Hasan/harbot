@@ -43,7 +43,7 @@ return [
     'panel' => [
         'alerts_nav' => 'التنبيهات',
         'alerts_title' => 'التنبيهات',
-        'summary' => 'القناة: :bot · معرّفك: :owner',
+        'summary' => 'القناة: :bot، ومعرّفك: :owner',
         'not_set' => 'غير محدد',
         'edit' => 'تعديل الإعدادات',
         'send_test' => 'إرسال تنبيه تجريبي',
