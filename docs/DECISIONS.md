@@ -501,4 +501,4 @@ Every significant technical decision, with a short reason. Newest decisions are 
 - The new loop asks with the offset set to the last update id plus one, so each update is handled once, in order. The first call after a start takes the whole backlog Telegram still holds. A network error waits 3 seconds and asks again. A 429 waits Telegram's `retry_after` (5 seconds if it gives none) and asks again. Either way the offset does not move, so the same updates come back.
 - Any other Telegram error still stops the command, so a revoked token (401) or a second poller with the same token (409) is reported instead of retried.
 - An error in one handler is reported, and the next update still runs.
-- Checked with the fake transport in `tests/Feature/Telegram/ResilientPollingTest.php`. Not checked against live Telegram with this code yet.
+- Checked with the fake transport in `tests/Feature/Telegram/ResilientPollingTest.php`. Checked against live Telegram on 6 December 2026: after the restart, `/start` got its reply and the log showed no error.
