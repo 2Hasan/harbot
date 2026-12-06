@@ -12,12 +12,26 @@ use App\Telegram\TelegramApiException;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 
 class CreateBot extends CreateRecord
 {
     protected static string $resource = BotResource::class;
+
+    /**
+     * Adding a bot is "ربط بوت" in the interface, never "إضافة بوت" (§12).
+     */
+    public function getTitle(): string|Htmlable
+    {
+        return __('bots.add');
+    }
+
+    protected function getCreateFormAction(): Action
+    {
+        return parent::getCreateFormAction()->label(__('bots.add'));
+    }
 
     /**
      * Adds the bot through the bot manager, which asks Telegram who the bot is (§3).
