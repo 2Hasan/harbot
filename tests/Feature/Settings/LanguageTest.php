@@ -30,3 +30,29 @@ it('switches the panel language from the settings page', function () {
 it('refuses a language that is not supported', function () {
     expect(fn () => app(GeneralSettings::class)->setLocale('fr'))->toThrow(InvalidArgumentException::class);
 });
+
+it('shows the validation messages in Arabic when the interface is Arabic', function () {
+    app(GeneralSettings::class)->setLocale('ar');
+
+    $this->post('/install', [
+        'locale' => 'ar',
+        'time_zone' => 'UTC',
+        'name' => '',
+        'email' => 'owner@example.test',
+        'password' => 'a-long-test-password',
+        'password_confirmation' => 'a-long-test-password',
+    ])->assertSessionHasErrors(['name' => 'الحقل الاسم مطلوب.']);
+});
+
+it('shows the validation messages in English when the interface is English', function () {
+    app(GeneralSettings::class)->setLocale('en');
+
+    $this->post('/install', [
+        'locale' => 'en',
+        'time_zone' => 'UTC',
+        'name' => '',
+        'email' => 'owner@example.test',
+        'password' => 'a-long-test-password',
+        'password_confirmation' => 'a-long-test-password',
+    ])->assertSessionHasErrors(['name' => 'The name field is required.']);
+});

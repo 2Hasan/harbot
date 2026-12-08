@@ -519,3 +519,8 @@ Every significant technical decision, with a short reason. Newest decisions are 
 - The interface language is stored as `general.locale` (`en` or `ar`), set at install and changed in Settings. It is applied per process: `ApplyInterfaceLocale` for web requests and the panel, `BotRuntime::makeWith` for each bot client (webhook, poller, and simulator), and a `Queue::before` hook for jobs. A running `bot:poll` process takes a changed language when it restarts.
 - Until the owner stores a choice, the language is `APP_LOCALE` (`en` in `.env.example`).
 - Checked by tests: the guard and its open paths, the install itself, the refusal of a second install, the form checks, the language saved from Settings, and the locale applied on the next request. The installer was not run in the browser, because the local database already has an owner and a reset would remove the demo data. The Settings form was not checked in the browser either: its header button did not open the modal in the browser pane.
+
+## D-099 No owner credentials in .env (phase 11)
+- `admin:create` asks for the owner's name, email, and password in the terminal. The password is hidden as it is typed, and the command asks for it twice. Before this change the command read `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` from `.env`, which kept a plain-text password on disk.
+- The install page at `/install` covers first-time setup in the browser, so `.env` no longer needs owner values. `ADMIN_*` is removed from `.env.example`, the README, and `config/admin.php`. This supersedes the owner-from-`.env` rule in D-024 and in the first phase.
+- The owner rules are the same in both paths: one owner, a password of at least 12 characters, and the same hashing.

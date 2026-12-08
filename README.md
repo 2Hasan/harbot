@@ -35,7 +35,7 @@ The `sail` shell script does not run under Git Bash on Windows, so these command
 
 3. Open `http://localhost/install` and finish the installation: the interface language, the default time zone for new bots, and the owner account. The installer stays open until the owner account exists.
 
-   A scripted installation can create the owner from `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in `.env` instead:
+   The same owner account can be created in the terminal instead. The command asks for the name, email, and password:
 
    ```powershell
    docker compose exec laravel.test php artisan admin:create

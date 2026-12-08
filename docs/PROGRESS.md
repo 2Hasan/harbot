@@ -105,7 +105,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Tests: 265 Pest tests pass, including 20 for this phase. Pint passes on 283 files. Larastan level 9 reports no errors.
 - Browser check on 5 December 2026: the audit log, the update log, system health, and the Horizon dashboard render. The audit log has rows; the update log is empty. Not checked against live Telegram. The scheduler has to run every minute for the heartbeat, the statistics, and the health checks to work.
 
-### Phase 10: Growth and tools (pushed)
+### Phase 10: Growth and tools (approved on 8 December 2026, pushed)
 - Simulator on each bot's page: try commands, buttons, and free text through the bot's real pipeline and plugins, with the replies shown as a chat. Nothing reaches Telegram, and nothing is recorded: no user, conversation, message, statistic, or update log entry. A failed turn shows its error and stack trace (D-088).
 - Start links: tracking links `https://t.me/{bot}?start=src_…`, managed on the bot page. Each link shows the users it brought in and how many were still active after 7 and 30 days. A user's first link is kept as their source (D-086).
 - Scheduled plugin tasks: a plugin declares cron tasks in `tasks()`. `plugins:run-tasks` queues each due task every minute, in the bot's time zone, and a lock stops two runs of one task overlapping. Runs are recorded and pruned after 30 days. A failed run raises a grouped `plugin_failure` alert. "Run now" is on the plugin page (D-087).
@@ -116,7 +116,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - Browser check on 5 December 2026: the plugin list and the exports list render. The plugin detail page and the export files need data. Not checked against live Telegram. Scheduled tasks, scheduled broadcasts, and exports need the scheduler and the queue workers to run.
 - Phase 10 sets the `task` source, which the enum already has. The source links column (§9) is built with the start links.
 
-### Phase 11: Polish
+### Phase 11: Polish (approved on 8 December 2026)
 - The overview is the home page: what needs attention first, then the last 24 hours, the most used commands, and a chart of messages and active users across all bots (D-092). It replaces the empty default dashboard.
 - Empty lists for broadcasts and start links offer their create action in place of the empty message.
 - Corner radii follow §12 on the system health, backups, simulator, and user pages: 6px for panels, 3px for buttons and inputs. Chat bubbles keep their softer radius.
@@ -133,6 +133,8 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - `bot:poll` no longer stops on a network timeout or a flood-control refusal. It waits and asks again for the same updates, and it handles each update once, in order, including the backlog after a restart (D-096, `app/Telegram/ResilientPolling.php`). Five tests in `tests/Feature/Telegram` cover the offset, the two retries, the stop on other errors, and a failing handler, on the fake transport. Checked against live Telegram on 6 December 2026: after the poller restarted with this code, `/start` got its reply and the log showed no error. The full suite passes 326 tests (881 assertions), Pint passes on 335 files, and Larastan level 9 reports no errors.
 - English is added and is the default language (D-097). `lang/en` mirrors `lang/ar` key for key, 616 strings each, and `tests/Unit/Translations/LanguageParityTest.php` checks the keys and the placeholders. The test suite stays in Arabic through `phpunit.xml`. Browser check on 6 December 2026: the login page, the bot create page, and the overview, in English and left to right.
 - The install page and the language switch (D-098). Until an owner account exists, every page leads to `/install`, which sets the interface language, the default time zone for new bots, and the owner account. The owner is created by `App\Users\CreateOwner`, which `admin:create` also uses. Settings has an "Interface language" field. A full run had 335 passing tests and one failing test, a guest request to Horizon, which the install guard had redirected. The test now creates the owner first, and it passes (3 of 3). Pint passes on 358 files, and Larastan level 9 reports no errors.
+- Validation messages are in Arabic and English: `lang/ar/validation.php` and `lang/en/validation.php`, with the same keys and placeholders. The English file is Laravel's default, with field names. Two tests check the messages in each language. The full suite passes 339 tests (925 assertions), Pint passes on 359 files, and Larastan level 9 reports no errors.
+- `admin:create` asks for the owner's name, email, and password in the terminal. No owner credentials are kept in `.env` any more, and `config/admin.php` is removed (D-099).
 
 ## In progress
 - Phase 11 is built, verified, and checked in the browser against §12, except the Users table with rows and two-factor turned on end to end.
@@ -142,27 +144,24 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - The installer on a fresh database, and the Settings language field opened in the browser. Neither was checked in the browser (D-098).
 
 ## Known issues
-- Phase 2 was checked against a real Telegram test bot through long polling only (5 December 2026). The bot answered `/start` and `/help`; a plain-text message got no reply. The webhook path is not checked: it needs a public HTTPS address, and `bot:sync` would set a localhost webhook. Check it end to end before relying on it.
+- Phase 2 was checked against a real Telegram test bot through long polling only (5 December 2026). The bot answered `/start` and `/help`; a plain-text message got no reply. That is what §4 specifies: without a plugin that opts in to free text, the message is recorded and ignored (confirmed on 8 December 2026). The webhook path is not checked: it needs a public HTTPS address, and `bot:sync` would set a localhost webhook. Check it end to end before relying on it.
 - `bot:poll` waits and asks again after a network timeout (cURL error 28 on `getUpdates`) or a flood-control refusal (D-096), so the restart loop is no longer needed for those. Other errors still stop it: a revoked token (401) or a second poller with the same token (409). Telegram keeps updates for up to 24 hours, so messages sent while it was down are handled after a restart, in order.
-- `getUserProfilePhotos` for the bot's own id is assumed to work. If Telegram returns no photo, the bot mark is shown instead (D-036).
+- `getUserProfilePhotos` works. On 8 December 2026, Telegram answered for the live bot with no photos, so the bot mark is shown instead (D-036).
 - Profile photos are stored on the `public` disk. Run `php artisan storage:link` once on each machine.- The local database has demo data for browser checks: a bot named "Demo bot" (Telegram id 900100, fake token), three users, two tags, and a tracking link. It was added on 5 December 2026. Deleting it on the Bots page is a soft delete, and its data stays. A force delete removes its users, tags, chats, and messages, since those tables cascade.
 - A local database has to run every migration. On the development machine, phases 6 to 11 had not been migrated, and the panel returned HTTP 500 (`relation "update_logs" does not exist`) until `php artisan migrate` ran.
 - The panel's front-end CSS has to be built after a view changes (`npm run build`, run inside the app container on Windows, since the host's Rollup binary is missing).
 - Run artisan and the tests in the app container as the `sail` user (`docker exec -u sail ...`). `docker exec` runs as root by default, and root-owned files in `storage/` are unreadable by the app: the backups page returned HTTP 500 with "Permission denied" until its folder was given to `sail`.
-- The CI workflow (`.github/workflows/ci.yml`) is not in git. Pushing it needs the GitHub `workflow` scope, which the token did not have on 5 December 2026. Grant it with `gh auth refresh -h github.com -s workflow`, then commit and push.
 - The subject of commit `a0fc87c` (phase 10) starts with a UTF-8 byte-order mark. Git accepts it and the history works, so it stays. Removing it would rewrite `main`, which needs a force push, and that is not done.
 - Nutgram's `middleware()` prepends each entry. When a second pipeline stage is added, check the order in a test (D-038).
 - The PHP-version blocker is resolved (D-024, option A). The openspout override is documented there and has a planned revisit point.
-- Docker Desktop needs virtualization enabled in BIOS on this machine. It was enabled, and the engine now runs. If the engine stops after a restart, check firmware virtualization first (D-034).
-- The local `.env` holds a test owner password (`ADMIN_PASSWORD`) for local checks only. Replace it with your own before any real use, and set your real `ADMIN_EMAIL`.
+- Docker Desktop needs virtualization enabled in BIOS on this machine. It was enabled, and the engine now runs. If the engine stops after a restart, check firmware virtualization first (D-034). On 8 December 2026 the engine had stopped and the three containers exited. Docker Desktop was started and `docker compose up -d` brought them back. The bot poller runs inside the app container, so it had to be started again.
 - Page loads take about 8 to 10 seconds in development on the Windows bind mount. Not a correctness issue. To investigate in a later phase.
 - Opening a page in the browser pane can show an old copy from the browser cache. Use a cache-busting query string when checking changes.
 - The Sail shell script does not run on Git Bash (D-034).
 - Filament 5 requires openspout 4.23 (D-024). The override is in place and documented.
 - The Sail-generated `compose.yaml` was checked. Its PostgreSQL image is set to `postgres:19-alpine` (D-004).
 - To verify: Filament 5.12.4 against the GitHub advisory for CVE-2026-48505 (D-017).
-- The outgoing capture hook on the Guzzle handler stack (D-016, D-035) is tested offline in phase 6. Check it against live Telegram before relying on it.
+- The outgoing capture hook on the Guzzle handler stack (D-016, D-035) is tested offline in phase 6. On 8 December 2026 it was checked against live Telegram: the bot's replies to `/start` are recorded in the messages table.
 - The daily prune runs only when the scheduler runs: `schedule:run` every minute from cron, or `schedule:work` in development (D-062).
 - The fixture `contacts_log` replaced `messages` in the migrator test, because `messages` is now a core table. Plugins still cannot create a table without their prefix (D-011).
 - The specification still mentions resetting OPcache from the web process. The effective step is `horizon:terminate` (D-007).
-- The validation messages (the install form, and the Settings forms) are Laravel's English defaults, even when the interface is Arabic, because there is no `lang/ar/validation.php` yet (D-098).

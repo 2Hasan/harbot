@@ -6,15 +6,21 @@ namespace App\Console\Commands;
 
 use App\Models\User;
 use App\Users\CreateOwner;
+use App\Users\OwnerExists;
 use Illuminate\Console\Command;
+use InvalidArgumentException;
 
+/**
+ * Creates the single owner account from answers typed in the terminal (§11). The values are asked for and never
+ * read from .env, so no password is kept on disk. The install page at /install does the same in the browser.
+ */
 class CreateAdmin extends Command
 {
     protected $signature = 'admin:create';
 
-    protected $description = 'Create the single owner account from ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD in .env';
+    protected $description = 'Create the single owner account. Asks for the name, email, and password.';
 
-    public function handle(): int
+    public function handle(CreateOwner $owners): int
     {
         if (User::query()->exists()) {
             $this->components->error('An owner account already exists. Nothing was changed.');
@@ -22,27 +28,45 @@ class CreateAdmin extends Command
             return self::FAILURE;
         }
 
-        $email = config('admin.email');
-        $password = config('admin.password');
+        $name = $this->answer($this->ask('Owner name', 'Owner'));
+        $email = $this->answer($this->ask('Owner email'));
+        $password = $this->answer($this->secret('Password (at least '.CreateOwner::MIN_PASSWORD_LENGTH.' characters)'));
+        $confirmation = $this->answer($this->secret('Confirm password'));
 
-        if (! is_string($email) || ! is_string($password) || $email === '' || $password === '') {
-            $this->components->error('Set ADMIN_EMAIL and ADMIN_PASSWORD in .env first.');
-
-            return self::FAILURE;
-        }
-
-        if (mb_strlen($password) < 12) {
-            $this->components->error('ADMIN_PASSWORD must be at least 12 characters.');
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            $this->components->error('Enter a valid email address. Run this command in a terminal, or use the install page at /install.');
 
             return self::FAILURE;
         }
 
-        $name = config('admin.name');
+        if ($password !== $confirmation) {
+            $this->components->error('The passwords do not match. Nothing was changed.');
 
-        app(CreateOwner::class)->handle(is_string($name) ? $name : '', $email, $password);
+            return self::FAILURE;
+        }
+
+        try {
+            $owners->handle($name, $email, $password);
+        } catch (OwnerExists $e) {
+            $this->components->error($e->getMessage());
+
+            return self::FAILURE;
+        } catch (InvalidArgumentException $e) {
+            $this->components->error($e->getMessage());
+
+            return self::FAILURE;
+        }
 
         $this->components->info('Owner account created.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * A typed answer as text. Anything else, such as no answer at all in a non-interactive run, is empty.
+     */
+    private function answer(mixed $answer): string
+    {
+        return is_string($answer) ? $answer : '';
     }
 }
