@@ -35,6 +35,7 @@ class ExportsTable
                 TextColumn::make('status')
                     ->label(__('growth.exports.status.label'))
                     ->badge()
+                    ->extraAttributes(['class' => 'hb-status'])
                     ->formatStateUsing(fn (string $state): string => __('growth.exports.status.'.$state))
                     ->color(fn (string $state): string => match ($state) {
                         Export::READY => 'success',
@@ -61,6 +62,7 @@ class ExportsTable
             ])
             ->defaultSort('created_at', 'desc')
             ->poll('5s')
-            ->emptyStateHeading(__('growth.exports.empty'));
+            ->emptyStateHeading(__('growth.exports.empty'))
+            ->emptyStateDescription(__('growth.exports.empty_help'));
     }
 }

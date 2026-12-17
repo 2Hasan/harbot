@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Charts;
 
+use App\Design\Palette;
 use App\Filament\Charts\Concerns\ChoosesPeriod;
 use App\Models\Bot;
 use App\Stats\StatsSeries;
@@ -43,8 +44,8 @@ class BotCommandsChart extends ChartWidget
 
         return [
             'datasets' => [
-                ['label' => __('insight.charts.executions'), 'data' => $series['executions'], 'backgroundColor' => '#5B6B68'],
-                ['label' => __('insight.charts.errors'), 'data' => $series['errors'], 'backgroundColor' => '#B02A20'],
+                ['label' => __('insight.charts.executions'), 'data' => $series['executions'], 'backgroundColor' => Palette::CHART_SECOND],
+                ['label' => __('insight.charts.errors'), 'data' => $series['errors'], 'backgroundColor' => Palette::CHART_ERROR],
             ],
             'labels' => $series['labels'],
         ];

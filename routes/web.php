@@ -6,7 +6,6 @@ use App\Exports\Exporter;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\TelegramWebhookController;
 use App\Models\Export;
-use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -27,9 +26,9 @@ Route::get('/exports/{export}/download', function (Export $export) {
     );
 })->middleware(['web', 'auth'])->name('exports.download');
 
-// One webhook route for all bots (§3). Telegram cannot send a CSRF token, so the route opts out of it.
-// The secret header is what authenticates the request.
+// One webhook route for all bots (§3). The secret header is what authenticates the request. The route leaves the web group:
+// Telegram keeps no cookies and sends no CSRF token, and a session would add one database row for every update.
 Route::post('/telegram/{uuid}', TelegramWebhookController::class)
     ->whereUuid('uuid')
     ->name('telegram.webhook')
-    ->withoutMiddleware(PreventRequestForgery::class);
+    ->withoutMiddleware('web');

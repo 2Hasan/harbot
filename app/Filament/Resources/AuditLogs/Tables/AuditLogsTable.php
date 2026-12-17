@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\AuditLogs\Tables;
 
+use App\Audit\Browser;
 use App\Models\AuditLog;
 use Filament\Forms\Components\DatePicker;
 use Filament\Support\Enums\FontFamily;
@@ -12,6 +13,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 class AuditLogsTable
 {
@@ -32,12 +34,14 @@ class AuditLogsTable
                     ->label(__('insight.audit.target'))
                     ->getStateUsing(fn (AuditLog $record): string => $record->target_type === null
                         ? '—'
-                        : class_basename($record->target_type).' #'.$record->target_id),
+                        : self::targetLabel($record->target_type).' #'.$record->target_id),
 
                 TextColumn::make('changes')
                     ->label(__('insight.audit.changes'))
                     ->getStateUsing(fn (AuditLog $record): string => self::summary($record->changes))
-                    ->limit(120),
+                    ->limit(120)
+                    ->wrap()
+                    ->color('gray'),
 
                 TextColumn::make('ip')
                     ->label(__('insight.audit.ip'))
@@ -46,7 +50,7 @@ class AuditLogsTable
 
                 TextColumn::make('user_agent')
                     ->label(__('insight.audit.agent'))
-                    ->limit(40)
+                    ->formatStateUsing(fn (?string $state): ?string => Browser::name($state))
                     ->placeholder('—'),
             ])
             ->filters([
@@ -66,7 +70,7 @@ class AuditLogsTable
                         ->distinct()
                         ->orderBy('target_type')
                         ->pluck('target_type', 'target_type')
-                        ->mapWithKeys(fn (mixed $type): array => is_string($type) ? [$type => class_basename($type)] : [])
+                        ->mapWithKeys(fn (mixed $type): array => is_string($type) ? [$type => self::targetLabel($type)] : [])
                         ->all()),
 
                 Filter::make('period')
@@ -85,13 +89,28 @@ class AuditLogsTable
     }
 
     /**
-     * The Arabic name of an action. An action without a name yet shows its own key, so nothing is hidden.
+     * The name of an action. An action without a name yet shows its own key, so nothing is hidden.
+     *
+     * The whole list is read at once: an action's key has a dot in it, and a lookup by path would take "bot.added" for an
+     * entry "added" inside "bot", and find nothing.
      */
     public static function actionLabel(string $action): string
     {
-        $label = __('insight.audit.actions.'.$action);
+        $labels = __('insight.audit.actions');
+        $label = is_array($labels) ? ($labels[$action] ?? null) : null;
 
-        return is_string($label) && $label !== 'insight.audit.actions.'.$action ? $label : $action;
+        return is_string($label) ? $label : $action;
+    }
+
+    /**
+     * The name of the kind of record an entry is about, such as "Bot".
+     */
+    public static function targetLabel(string $type): string
+    {
+        $labels = __('insight.audit.targets');
+        $label = is_array($labels) ? ($labels[Str::snake(class_basename($type))] ?? null) : null;
+
+        return is_string($label) ? $label : class_basename($type);
     }
 
     /**

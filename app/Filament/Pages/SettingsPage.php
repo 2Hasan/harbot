@@ -9,6 +9,7 @@ use App\Conversations\MessageRetention;
 use App\Models\User;
 use App\Operations\OperatorSettings;
 use App\Settings\GeneralSettings;
+use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
@@ -17,6 +18,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Component;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
 
@@ -26,11 +28,18 @@ use Illuminate\Support\Facades\Auth;
  */
 class SettingsPage extends Page
 {
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
+
+    protected static ?int $navigationSort = 10;
+
     protected static ?string $slug = 'settings';
 
-    protected static ?int $navigationSort = 95;
-
     protected string $view = 'filament.pages.settings';
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('navigation.system');
+    }
 
     public static function getNavigationLabel(): string|Htmlable
     {
@@ -55,6 +64,7 @@ class SettingsPage extends Page
             'user' => $this->owner(),
             'twoFactor' => $this->owner()->getAppAuthenticationSecret() !== null,
             'profileUrl' => Filament::getProfileUrl(),
+            'language' => __('settings.general.languages.'.$general->locale()),
             'ownerTelegramId' => $operator->ownerTelegramId(),
             'defaultTimeZone' => $general->defaultTimeZone(),
             'unknownCommandReply' => $general->unknownCommandReply(),

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
+use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
@@ -18,11 +21,18 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class BackupsPage extends Page
 {
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;
+
+    protected static ?int $navigationSort = 30;
+
     protected static ?string $slug = 'backups';
 
-    protected static ?int $navigationSort = 93;
-
     protected string $view = 'filament.pages.backups';
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('navigation.system');
+    }
 
     public static function getNavigationLabel(): string|Htmlable
     {
@@ -32,6 +42,24 @@ class BackupsPage extends Page
     public function getTitle(): string|Htmlable
     {
         return __('operations.panel.backups_title');
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return __('operations.panel.backups_help');
+    }
+
+    /**
+     * @return array<int, Action>
+     */
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('back_up')
+                ->label(__('operations.panel.back_up_now'))
+                ->color('primary')
+                ->action(fn () => $this->backUpNow()),
+        ];
     }
 
     /**

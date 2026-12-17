@@ -1,45 +1,34 @@
 <x-filament-panels::page>
-    <div class="space-y-6">
-        <section class="flex flex-col gap-3 rounded-md border border-gray-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-gray-900">
-            <p class="text-sm text-gray-600 dark:text-gray-300">{{ __('operations.panel.backups_help') }}</p>
-            <button
-                type="button"
-                wire:click="backUpNow"
-                class="inline-flex shrink-0 items-center rounded-[3px] bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-500"
-            >{{ __('operations.panel.back_up_now') }}</button>
-        </section>
-
-        <section class="overflow-hidden rounded-md border border-gray-200 bg-white dark:border-white/10 dark:bg-gray-900">
+    <section class="overflow-x-auto rounded-md border border-gray-200 bg-white dark:border-white/10 dark:bg-gray-900">
+        @if ($backups === [])
+            <p class="px-5 py-12 text-center text-sm text-gray-500 dark:text-gray-400">{{ __('operations.panel.no_backups') }}</p>
+        @else
             <table class="w-full text-start text-sm">
                 <thead class="border-b border-gray-200 text-gray-500 dark:border-white/10 dark:text-gray-400">
                     <tr>
-                        <th class="px-4 py-3 text-start font-medium">{{ __('operations.panel.backup_name') }}</th>
-                        <th class="px-4 py-3 text-start font-medium">{{ __('operations.panel.backup_size') }}</th>
-                        <th class="px-4 py-3 text-start font-medium">{{ __('operations.panel.backup_date') }}</th>
-                        <th class="px-4 py-3"></th>
+                        <th scope="col" class="px-5 py-3 text-start font-medium">{{ __('operations.panel.backup_date') }}</th>
+                        <th scope="col" class="px-5 py-3 text-start font-medium">{{ __('operations.panel.backup_size') }}</th>
+                        <th scope="col" class="px-5 py-3 text-start font-medium">{{ __('operations.panel.backup_name') }}</th>
+                        <th scope="col" class="px-5 py-3"><span class="sr-only">{{ __('operations.panel.download') }}</span></th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100 dark:divide-white/5">
-                    @forelse ($backups as $backup)
+                <tbody class="divide-y divide-gray-200 text-gray-950 dark:divide-white/10 dark:text-white">
+                    @foreach ($backups as $backup)
                         <tr>
-                            <td class="px-4 py-3 font-mono text-xs">{{ $backup['name'] }}</td>
-                            <td class="px-4 py-3">{{ number_format($backup['size'] / 1048576, 1) }} MB</td>
-                            <td class="px-4 py-3">{{ \Illuminate\Support\Carbon::createFromTimestamp($backup['date'])->timezone(config('app.timezone'))->format('Y-m-d H:i') }}</td>
-                            <td class="px-4 py-3 text-end">
+                            <td class="px-5 py-3 whitespace-nowrap tabular-nums">{{ \Illuminate\Support\Carbon::createFromTimestamp($backup['date'])->timezone(config()->string('platform.stats.time_zone', 'UTC'))->locale(app()->getLocale())->translatedFormat('j M Y H:i') }}</td>
+                            <td class="px-5 py-3 whitespace-nowrap tabular-nums"><bdi>{{ \Illuminate\Support\Number::fileSize($backup['size'], maxPrecision: 1) }}</bdi></td>
+                            <td class="px-5 py-3 font-mono text-xs text-gray-600 dark:text-gray-300"><bdi>{{ $backup['name'] }}</bdi></td>
+                            <td class="px-5 py-3 text-end">
                                 <button
                                     type="button"
-                                    wire:click="download('{{ $backup['path'] }}')"
-                                    class="font-medium text-primary-600 hover:underline dark:text-primary-400"
+                                    wire:click="download(@js($backup['path']))"
+                                    class="font-medium text-primary-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 dark:text-primary-400"
                                 >{{ __('operations.panel.download') }}</button>
                             </td>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="4" class="px-4 py-8 text-center text-gray-500">{{ __('operations.panel.no_backups') }}</td>
-                        </tr>
-                    @endforelse
+                    @endforeach
                 </tbody>
             </table>
-        </section>
-    </div>
+        @endif
+    </section>
 </x-filament-panels::page>

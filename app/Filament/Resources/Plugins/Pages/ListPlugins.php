@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Plugins\Pages;
 
 use App\Filament\Resources\Plugins\PluginResource;
+use App\Filament\Support\HidesBreadcrumbs;
 use App\Models\Bot;
+use App\Models\Plugin;
 use App\Plugins\PackageException;
 use App\Plugins\PluginAssignments;
 use App\Plugins\PluginInstaller;
@@ -14,9 +16,12 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\On;
 
 class ListPlugins extends ListRecords
 {
+    use HidesBreadcrumbs;
+
     protected static string $resource = PluginResource::class;
 
     /**
@@ -28,6 +33,7 @@ class ListPlugins extends ListRecords
         return [
             Action::make('upload')
                 ->label(__('plugins.panel.upload'))
+                ->modalSubmitActionLabel(__('plugins.panel.upload'))
                 ->schema([
                     FileUpload::make('package')
                         ->label(__('plugins.panel.package'))
@@ -69,17 +75,9 @@ class ListPlugins extends ListRecords
                                     Action::make('enable_all')
                                         ->label(__('plugins.panel.enable_all'))
                                         ->button()
-                                        ->action(function () use ($plugin): void {
-                                            $result = app(PluginAssignments::class)->enableForAll($plugin);
-
-                                            Notification::make()
-                                                ->success()
-                                                ->title(__('plugins.notifications.enabled_for_all', [
-                                                    'enabled' => (string) $result['enabled'],
-                                                    'skipped' => (string) $result['skipped'],
-                                                ]))
-                                                ->send();
-                                        }),
+                                        // A notification is sent to the browser as data, so a closure here would be dropped.
+                                        ->dispatch('enable-plugin-everywhere', ['plugin' => $plugin->id])
+                                        ->close(),
                                 ])
                                 ->persistent();
                         }
@@ -92,5 +90,28 @@ class ListPlugins extends ListRecords
                     }
                 }),
         ];
+    }
+
+    /**
+     * The answer to "enable it for all current bots?" after an upload (§4).
+     */
+    #[On('enable-plugin-everywhere')]
+    public function enableEverywhere(int $plugin): void
+    {
+        $installed = Plugin::query()->where('status', 'installed')->find($plugin);
+
+        if ($installed === null) {
+            return;
+        }
+
+        $result = app(PluginAssignments::class)->enableForAll($installed);
+
+        Notification::make()
+            ->success()
+            ->title(__('plugins.notifications.enabled_for_all', [
+                'enabled' => (string) $result['enabled'],
+                'skipped' => (string) $result['skipped'],
+            ]))
+            ->send();
     }
 }

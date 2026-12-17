@@ -128,6 +128,9 @@ return [
         'cancelled' => 'Broadcast cancelled.',
         'confirm_cancel' => 'Messages that have not been sent yet will not be sent. Do you want to cancel?',
         'empty' => 'No broadcasts yet.',
+        'empty_help' => 'A broadcast sends one message to the users of a bot.',
+        'number' => 'Broadcast #:id',
+        'keep' => 'Keep the broadcast',
     ],
 
 ];

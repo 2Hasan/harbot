@@ -44,6 +44,7 @@ class PluginsRelationManager extends RelationManager
                     ->label(__('plugins.panel.status'))
                     ->state(fn (Plugin $record): string => $this->isOn($record) ? __('plugins.panel.on') : __('plugins.panel.off'))
                     ->badge()
+                    ->extraAttributes(['class' => 'hb-status'])
                     ->color(fn (Plugin $record): string => $this->isOn($record) ? 'success' : 'gray'),
                 TextColumn::make('setup')
                     ->label(__('plugins.panel.settings'))

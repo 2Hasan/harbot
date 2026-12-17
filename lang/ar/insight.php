@@ -66,6 +66,14 @@ return [
         'filter_from' => 'من تاريخ',
         'filter_until' => 'إلى تاريخ',
         'empty' => 'لا توجد إدخالات بعد.',
+        'targets' => [
+            'bot' => 'بوت',
+            'bot_user' => 'مستخدم بوت',
+            'broadcast' => 'بث',
+            'export' => 'تصدير',
+            'plugin' => 'إضافة',
+            'user' => 'حساب',
+        ],
         'actions' => [
             'bot.added' => 'ربط بوت',
             'bot.activated' => 'تفعيل بوت',
@@ -100,6 +108,8 @@ return [
             'logout' => 'تسجيل الخروج',
             'login_failed' => 'فشل تسجيل الدخول',
             'settings.changed' => 'تغيير الإعدادات',
+            'account.updated' => 'تحديث الحساب',
+            'account.password_changed' => 'تغيير كلمة المرور',
             'user.two_factor_enabled' => 'تفعيل التحقق بخطوتين',
             'user.two_factor_disabled' => 'إلغاء التحقق بخطوتين',
             'user.recovery_codes_regenerated' => 'إعادة إنشاء رموز الاسترداد',

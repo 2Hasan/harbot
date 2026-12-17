@@ -35,7 +35,14 @@ return [
         'no_free_text' => 'This plugin does not receive free-text messages.',
     ],
 
+    'status' => [
+        'installed' => 'Installed',
+        'broken' => 'Stopped by an error',
+        'removed' => 'Uninstalled',
+    ],
+
     'panel' => [
+        'empty_help' => 'Upload a plugin package (ZIP) to give your bots new commands.',
         'navigation' => 'Plugins',
         'singular' => 'plugin',
         'upload' => 'Upload plugin',

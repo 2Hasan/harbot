@@ -52,6 +52,8 @@ return [
         'error' => 'Error',
         'download' => 'Download',
         'empty' => 'No exports yet.',
+        'empty_help' => 'Export the users or the conversations of a bot to a file.',
+        'submit' => 'Export',
     ],
 
     'tasks' => [

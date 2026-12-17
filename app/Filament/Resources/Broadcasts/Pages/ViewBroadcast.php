@@ -14,6 +14,7 @@ use Closure;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Illuminate\Contracts\Support\Htmlable;
 
 /**
  * One broadcast with its live progress, and the controls that apply to its state: start, pause, resume, cancel (§7).
@@ -21,6 +22,13 @@ use Filament\Resources\Pages\ViewRecord;
 class ViewBroadcast extends ViewRecord
 {
     protected static string $resource = BroadcastResource::class;
+
+    public function getTitle(): string|Htmlable
+    {
+        $id = $this->getRecord()->getKey();
+
+        return __('broadcasts.panel.number', ['id' => is_scalar($id) ? (string) $id : '']);
+    }
 
     /**
      * @return array<int, Action>
@@ -30,6 +38,7 @@ class ViewBroadcast extends ViewRecord
         return [
             Action::make('send')
                 ->label(__('broadcasts.panel.send_now'))
+                ->modalSubmitActionLabel(__('broadcasts.panel.send_now'))
                 ->color('primary')
                 ->visible(fn (Broadcast $record): bool => $this->waiting($record))
                 ->requiresConfirmation()
@@ -61,6 +70,8 @@ class ViewBroadcast extends ViewRecord
 
             Action::make('cancel')
                 ->label(__('broadcasts.panel.cancel'))
+                ->modalSubmitActionLabel(__('broadcasts.panel.cancel'))
+                ->modalCancelActionLabel(__('broadcasts.panel.keep'))
                 ->color('danger')
                 ->visible(fn (Broadcast $record): bool => $this->cancellable($record))
                 ->requiresConfirmation()

@@ -6,7 +6,7 @@ namespace App\Filament\Resources\Bots\Tables;
 
 use App\Enums\BotStatus;
 use App\Models\Bot;
-use Filament\Actions\ViewAction;
+use App\Telegram\Username;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -28,22 +28,25 @@ class BotsTable
                 ImageColumn::make('photo')
                     ->label('')
                     ->getStateUsing(fn (Bot $record): string => $record->photoUrl())
-                    ->circular()
-                    ->imageHeight(40),
+                    ->square()
+                    ->imageSize(36)
+                    ->extraImgAttributes(['class' => 'hb-mark', 'alt' => '']),
                 TextColumn::make('name')
                     ->label(__('bots.fields.name'))
-                    ->description(fn (Bot $record): ?string => $record->username !== null ? '@'.$record->username : null)
+                    ->description(fn (Bot $record): ?string => Username::display($record->username))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('status')
                     ->label(__('bots.fields.status'))
                     ->badge()
+                    ->extraAttributes(['class' => 'hb-status'])
                     ->formatStateUsing(fn (BotStatus $state): string => $state->label())
                     ->color(fn (BotStatus $state): string => $state === BotStatus::Active ? 'success' : 'gray'),
                 TextColumn::make('in_maintenance')
                     ->label(__('operations.panel.maintenance'))
-                    ->formatStateUsing(fn (bool $state): string => $state ? __('operations.panel.maintenance_on') : __('operations.panel.maintenance_off'))
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('operations.panel.state_on') : __('operations.panel.state_off'))
                     ->badge()
+                    ->extraAttributes(['class' => 'hb-status'])
                     ->color(fn (bool $state): string => $state ? 'warning' : 'gray'),
                 TextColumn::make('webhook_last_error')
                     ->label(__('bots.fields.webhook_error'))
@@ -64,9 +67,6 @@ class BotsTable
                     ->label(__('bots.fields.status'))
                     ->options($statuses),
                 TrashedFilter::make(),
-            ])
-            ->recordActions([
-                ViewAction::make(),
             ])
             ->toolbarActions([]);
     }

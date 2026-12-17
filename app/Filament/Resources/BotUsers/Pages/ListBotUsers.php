@@ -6,6 +6,7 @@ namespace App\Filament\Resources\BotUsers\Pages;
 
 use App\Exports\Exporter;
 use App\Filament\Resources\BotUsers\BotUserResource;
+use App\Filament\Support\HidesBreadcrumbs;
 use App\Models\Bot;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -19,6 +20,8 @@ use Illuminate\Contracts\Support\Htmlable;
  */
 class ListBotUsers extends ListRecords
 {
+    use HidesBreadcrumbs;
+
     protected static string $resource = BotUserResource::class;
 
     public function getSubheading(): string|Htmlable|null

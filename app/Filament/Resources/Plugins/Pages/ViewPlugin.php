@@ -9,10 +9,16 @@ use App\Filament\Plugins\PluginTasksWidget;
 use App\Filament\Resources\Plugins\PluginResource;
 use App\Models\Plugin;
 use Filament\Resources\Pages\ViewRecord;
+use Illuminate\Contracts\Support\Htmlable;
 
 class ViewPlugin extends ViewRecord
 {
     protected static string $resource = PluginResource::class;
+
+    public function getTitle(): string|Htmlable
+    {
+        return $this->getRecordTitle();
+    }
 
     /**
      * The plugin's executions and errors, across every bot it runs on (§8).

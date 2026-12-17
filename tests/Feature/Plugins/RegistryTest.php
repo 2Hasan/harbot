@@ -4,6 +4,7 @@ use App\Models\Plugin;
 use App\Plugins\PluginException;
 use App\Plugins\PluginManifest;
 use App\Plugins\PluginRegistry;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
@@ -113,4 +114,17 @@ it('refuses a plugin whose main class file is missing', function () {
     $directory = registryFolder(registryManifest(), withMainFile: false);
 
     expect(fn () => PluginManifest::load($directory))->toThrow(PluginException::class, 'main');
+});
+
+it('does not take the folder of built packages for a broken plugin', function () {
+    $root = storage_path('framework/testing/plugins-'.strtolower(Str::random(10)));
+    mkdir($root.DIRECTORY_SEPARATOR.'builds', 0777, true);
+    config(['plugins.path' => $root]);
+    $log = Log::spy();
+
+    $registry = app(PluginRegistry::class);
+    $registry->forget();
+
+    expect($registry->manifests())->toBe([]);
+    $log->shouldNotHaveReceived('warning');
 });

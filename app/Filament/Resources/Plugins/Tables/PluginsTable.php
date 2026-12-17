@@ -29,6 +29,8 @@ class PluginsTable
                 TextColumn::make('status')
                     ->label(__('plugins.panel.status'))
                     ->badge()
+                    ->extraAttributes(['class' => 'hb-status'])
+                    ->formatStateUsing(fn (string $state): string => __('plugins.status.'.$state))
                     ->color(fn (string $state): string => match ($state) {
                         'installed' => 'success',
                         'broken' => 'danger',
@@ -43,6 +45,7 @@ class PluginsTable
             ->recordActions([
                 Action::make('uninstall')
                     ->label(__('plugins.panel.uninstall'))
+                    ->modalSubmitActionLabel(__('plugins.panel.uninstall'))
                     ->color('danger')
                     ->visible(fn (Plugin $record): bool => $record->status !== 'removed')
                     ->requiresConfirmation()
@@ -68,6 +71,7 @@ class PluginsTable
                         Notification::make()->success()->title(__($key, ['name' => $record->name]))->send();
                     }),
             ])
-            ->emptyStateHeading(__('plugins.panel.empty'));
+            ->emptyStateHeading(__('plugins.panel.empty'))
+            ->emptyStateDescription(__('plugins.panel.empty_help'));
     }
 }

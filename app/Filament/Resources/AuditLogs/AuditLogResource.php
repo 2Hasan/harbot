@@ -18,6 +18,10 @@ use Illuminate\Database\Eloquent\Model;
  */
 class AuditLogResource extends Resource
 {
+    protected static ?int $navigationSort = 30;
+
+    protected static bool $hasTitleCaseModelLabel = false;
+
     protected static ?string $model = AuditLog::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
@@ -27,14 +31,14 @@ class AuditLogResource extends Resource
         return AuditLogsTable::configure($table);
     }
 
+    public static function getNavigationGroup(): ?string
+    {
+        return __('navigation.monitor');
+    }
+
     public static function getNavigationLabel(): string
     {
         return __('insight.audit.navigation');
-    }
-
-    public static function getNavigationGroup(): ?string
-    {
-        return __('insight.navigation_group');
     }
 
     public static function getModelLabel(): string

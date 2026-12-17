@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Audit\AuditLogger;
 use App\Enums\AlertType;
+use App\Filament\Support\PanelDefaults;
 use App\Operations\Alerts;
 use App\Plugins\PluginRegistry;
 use App\Settings\GeneralSettings;
@@ -78,6 +79,8 @@ class AppServiceProvider extends ServiceProvider
 
         // The time of the last good backup is read by the system health check (§8).
         Event::listen(BackupWasSuccessful::class, fn () => Cache::forever('backup:last_success', now()->toIso8601String()));
+
+        PanelDefaults::register();
 
         // A queued job runs in the owner's language, as the panel and the bot do (D-097).
         Queue::before(fn () => $this->app->make(GeneralSettings::class)->applyLocale());

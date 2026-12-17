@@ -524,3 +524,20 @@ Every significant technical decision, with a short reason. Newest decisions are 
 - `admin:create` asks for the owner's name, email, and password in the terminal. The password is hidden as it is typed, and the command asks for it twice. Before this change the command read `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` from `.env`, which kept a plain-text password on disk.
 - The install page at `/install` covers first-time setup in the browser, so `.env` no longer needs owner values. `ADMIN_*` is removed from `.env.example`, the README, and `config/admin.php`. This supersedes the owner-from-`.env` rule in D-024 and in the first phase.
 - The owner rules are the same in both paths: one owner, a password of at least 12 characters, and the same hashing.
+
+## D-100 Full review of the code and the design (after phase 11)
+- **One update can no longer block a chat.** An update leaves the chat's queue before it runs, and a batch stops taking updates after 40 seconds. When the timeout stops a worker, `ProcessChatUpdates::failed()` frees the lock and queues the rest. Before, an update that hung was run again each time and held up its chat for good (D-008).
+- **The webhook route is outside the web group.** With database sessions, each Telegram update added a session row. When an update cannot be queued, its id is forgotten, so the copy Telegram sends again is accepted.
+- **A broadcast always ends.** Resuming goes through `PrepareBroadcast`, which copies the recipients once under a row lock, so a pause right after the start no longer leaves the broadcast stuck. A send that waits a whole day is closed as failed.
+- **Exports** run for at most 590 seconds, below the worker's 600 and the queue's 660, and a stopped export is marked failed. Negative group ids stay numbers.
+- **Backups succeed when they succeed.** The backup package looks up its own notifications after each run, and the config listed none, so every good backup ended as a failure with an alert. All six are listed now, with no channel.
+- **Plugins under PHP-FPM.** The verifier uses `php_binary()`. `PHP_BINARY` is the FPM server there, and every upload would have failed. After an install or an update, the plugin's files are dropped from OPcache, because the README turns timestamps off. `builds` is a reserved slug, and the registry skips that folder; it had logged a warning on every start.
+- **Buttons inside notifications raise an event.** Filament sends a notification to the browser as data and drops closures, so "restore" and "enable for all bots" did nothing.
+- **Security headers** on every response: no framing by other sites, no type guessing, no referrer to other sites, and HSTS over HTTPS.
+- **Navigation (§12, Layout):** the bots come first, each with its mark and state, then Manage, Monitoring, and System. Names are closures, so they follow the owner's language. Message retention opens from Settings, and the style page stays at `/style`, out of the navigation.
+- **Color (§12):** `App\Design\Palette` holds every shade. White text on 500 and 600 and dark text on 400 pass WCAG AA. Pages are `paper` and panels are `surface`.
+- **A status is a small square and a word** (`hb-status` in the theme), never a colored pill.
+- **Arabic:** numbers use western digits, dates read "5 ديسمبر 2026", and `App\Telegram\Username` keeps the "@" in front of a username.
+- **Local speed:** file checks on the Windows bind mount took about 1.3 ms each, 400 times slower than inside the container. The local server now runs with OPcache and checks files once a minute, so a page takes about 0.7 seconds instead of 6.5. Set `OPCACHE_REVALIDATE_SECONDS=0` while editing code.
+- **Staying up:** the containers come back after Docker restarts, and the optional `bot-poll` service keeps a local bot answering.
+- Checked in the browser on 17 December 2026: the panel in dark and light mode, in both languages, and on a phone; and the whole installation on a fresh database, with a refused password first.

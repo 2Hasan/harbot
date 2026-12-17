@@ -16,13 +16,14 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Queue\TimeoutExceededException;
 use Throwable;
 
 /**
  * Processes the waiting updates of one chat, in update_id order, on the "updates" queue (§3, D-008).
  *
- * Only one worker runs a chat at a time. A failed update is reported and removed, so one bad update
- * never blocks the rest of the chat. Each job is queued once and not retried, so no update runs twice.
+ * Only one worker runs a chat at a time. An update leaves the queue before it runs, so one that fails, hangs, or stops
+ * the worker never blocks the rest of the chat, and no update runs twice.
  */
 class ProcessChatUpdates implements ShouldQueue
 {
@@ -32,6 +33,9 @@ class ProcessChatUpdates implements ShouldQueue
 
     // Below Horizon's 60-second worker timeout, so a long batch is never cut off by the worker.
     public int $timeout = 55;
+
+    /** A batch stops taking updates after this many seconds. The rest goes to a new job, well before the timeout. */
+    private const BATCH_SECONDS = 40;
 
     public function __construct(
         public int $botId,
@@ -62,8 +66,11 @@ class ProcessChatUpdates implements ShouldQueue
             $nutgram = $runtime->make($bot);
             $trace = app(UpdateTrace::class);
             $logger = app(UpdateLogger::class);
+            $deadline = hrtime(true) + self::BATCH_SECONDS * 1_000_000_000;
 
-            while (($payload = $queue->next($this->botId, $this->chatKey)) !== null) {
+            while (hrtime(true) < $deadline && ($payload = $queue->next($this->botId, $this->chatKey)) !== null) {
+                $queue->remove($this->botId, $this->chatKey, $payload);
+
                 $trace->reset();
                 $started = hrtime(true);
                 $update = null;
@@ -78,8 +85,6 @@ class ProcessChatUpdates implements ShouldQueue
                     $trace->failedIn(null, $e);
                     Redact::report($e, $bot->token);
                 } finally {
-                    $queue->remove($this->botId, $this->chatKey, $payload);
-
                     // Every update that could be read is logged, whatever happened to it (§8).
                     if (is_array($update)) {
                         $logger->record(
@@ -97,7 +102,25 @@ class ProcessChatUpdates implements ShouldQueue
             $lock->release();
         }
 
-        // Updates that arrived while the lock was held are picked up here, after the release (D-008).
+        // Updates that arrived while the lock was held, or that this batch had no time for, are picked up here (D-008).
+        if ($queue->hasPending($this->botId, $this->chatKey)) {
+            self::dispatch($this->botId, $this->chatKey);
+        }
+    }
+
+    /**
+     * The worker was stopped by the timeout, so the lock was never released. It is freed here, and the rest of the chat
+     * goes on in a new job. Any other failure released its lock already, and the next update starts the chat again.
+     */
+    public function failed(?Throwable $e): void
+    {
+        if (! $e instanceof TimeoutExceededException) {
+            return;
+        }
+
+        $queue = app(ChatUpdateQueue::class);
+        $queue->forceRelease($this->botId, $this->chatKey);
+
         if ($queue->hasPending($this->botId, $this->chatKey)) {
             self::dispatch($this->botId, $this->chatKey);
         }

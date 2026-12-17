@@ -15,7 +15,7 @@
                 </div>
                 <div>
                     <dt class="text-sm text-gray-500 dark:text-gray-400">{{ __('users.panel.username') }}</dt>
-                    <dd class="mt-1 text-sm">{{ $botUser->telegramUser?->username ? '@'.$botUser->telegramUser->username : '—' }}</dd>
+                    <dd class="mt-1 text-sm">{{ \App\Telegram\Username::display($botUser->telegramUser?->username) ?? '—' }}</dd>
                 </div>
                 <div>
                     <dt class="text-sm text-gray-500 dark:text-gray-400">{{ __('users.panel.messages') }}</dt>
@@ -33,7 +33,7 @@
                     <dt class="text-sm text-gray-500 dark:text-gray-400">{{ __('users.panel.tags') }}</dt>
                     <dd class="mt-1 flex flex-wrap gap-2">
                         @forelse ($tags as $tag)
-                            <span class="rounded-full border border-gray-200 px-2.5 py-0.5 text-xs dark:border-white/10">{{ $tag->name }}</span>
+                            <span class="rounded-[3px] border border-gray-300 px-2 py-0.5 text-xs dark:border-white/20">{{ $tag->name }}</span>
                         @empty
                             <span class="text-sm text-gray-400">—</span>
                         @endforelse
@@ -49,27 +49,47 @@
                     type="search"
                     wire:model.live.debounce.400ms="search"
                     placeholder="{{ __('users.panel.search_messages') }}"
-                    class="w-full rounded-[3px] border border-gray-300 bg-white px-3 py-2 text-sm sm:w-72 dark:border-white/10 dark:bg-gray-900"
+                    aria-label="{{ __('users.panel.search_messages') }}"
+                    class="w-full rounded-[3px] border border-gray-300 bg-white px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-primary-600 sm:w-72 dark:border-white/10 dark:bg-gray-900"
                 />
             </div>
 
+            @php($day = null)
             <div class="space-y-3">
                 @forelse ($messages->getCollection()->reverse() as $message)
                     @php($outgoing = $message->direction === \App\Enums\MessageDirection::Out)
-                    <div class="flex {{ $outgoing ? 'justify-end' : 'justify-start' }}">
-                        <div class="max-w-[85%] rounded-2xl px-4 py-2 text-sm sm:max-w-[70%] {{ $outgoing ? 'bg-amber-50 text-gray-900 dark:bg-amber-500/10 dark:text-gray-100' : 'bg-gray-100 text-gray-900 dark:bg-white/5 dark:text-gray-100' }}">
+                    @php($sentAt = $message->created_at->timezone($bot->time_zone)->locale(app()->getLocale()))
+                    @php($keyboard = is_array($message->payload['reply_markup']['inline_keyboard'] ?? null) ? $message->payload['reply_markup']['inline_keyboard'] : [])
+
+                    {{-- The date once, above the first message of each day. --}}
+                    @if ($day !== $sentAt->toDateString())
+                        @php($day = $sentAt->toDateString())
+                        <p class="pt-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400">{{ $sentAt->translatedFormat('j M Y') }}</p>
+                    @endif
+
+                    <div class="flex items-end gap-2 {{ $outgoing ? 'justify-end' : 'justify-start' }}">
+                        <div class="max-w-[85%] rounded-2xl px-4 py-2 text-sm text-gray-950 sm:max-w-[70%] dark:text-white {{ $outgoing ? 'border border-gray-200 bg-white dark:border-white/10 dark:bg-gray-800' : 'bg-gray-200 dark:bg-white/10' }}">
                             @if ($message->type === \App\Enums\MessageType::Callback)
-                                <p class="text-xs text-gray-500">{{ __('users.types.callback') }}</p>
+                                <p class="text-xs text-gray-600 dark:text-gray-300">{{ __('users.types.callback') }}</p>
                             @elseif ($message->type->isMedia())
-                                <p class="text-xs italic text-gray-500">[{{ $message->type->label() }}]</p>
+                                <p class="text-xs text-gray-600 dark:text-gray-300">{{ $message->type->label() }}</p>
                             @endif
 
                             @if ($message->text !== null && $message->text !== '')
-                                <p dir="auto" class="whitespace-pre-line break-words">{{ $message->text }}</p>
+                                <p dir="auto" class="break-words whitespace-pre-line">{{ $message->text }}</p>
                             @endif
 
-                            <p class="mt-1 flex flex-wrap gap-x-2 text-xs text-gray-500">
-                                <span>{{ $message->created_at->timezone($bot->time_zone)->format('Y-m-d H:i') }}</span>
+                            {{-- The buttons the message carried, in the rows Telegram showed. --}}
+                            @foreach ($keyboard as $row)
+                                <div class="mt-2 flex gap-1">
+                                    @foreach (is_array($row) ? $row : [] as $button)
+                                        <span class="flex-1 rounded-[3px] border border-gray-300 px-3 py-1 text-center text-xs dark:border-white/20">{{ is_array($button) && is_string($button['text'] ?? null) ? $button['text'] : '' }}</span>
+                                    @endforeach
+                                </div>
+                            @endforeach
+
+                            <p class="mt-1 flex flex-wrap gap-x-2 text-xs text-gray-600 dark:text-gray-400">
+                                <span class="tabular-nums">{{ $sentAt->format('H:i') }}</span>
                                 @if ($outgoing && $message->source)
                                     <span>{{ $message->source->label() }}</span>
                                 @endif
@@ -77,13 +97,17 @@
                                     <span>{{ __('users.panel.group') }}: {{ $message->chat->title }}</span>
                                 @endif
                                 @if ($message->is_edited)
-                                    <span>({{ __('users.panel.edited') }})</span>
+                                    <span>{{ __('users.panel.edited') }}</span>
                                 @endif
                             </p>
                         </div>
+
+                        @if ($outgoing)
+                            <img src="{{ $bot->photoUrl() }}" alt="" class="size-7 shrink-0 rounded-[3px]">
+                        @endif
                     </div>
                 @empty
-                    <p class="py-8 text-center text-sm text-gray-500">{{ __('users.panel.no_messages') }}</p>
+                    <p class="py-12 text-center text-sm text-gray-500 dark:text-gray-400">{{ __('users.panel.no_messages') }}</p>
                 @endforelse
             </div>
 

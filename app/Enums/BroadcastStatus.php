@@ -22,4 +22,17 @@ enum BroadcastStatus: string
 
         return is_string($label) ? $label : $this->value;
     }
+
+    /**
+     * The status color that goes with the word (§12).
+     */
+    public function color(): string
+    {
+        return match ($this) {
+            self::Sending => 'primary',
+            self::Completed => 'success',
+            self::Paused => 'warning',
+            self::Draft, self::Scheduled, self::Cancelled => 'gray',
+        };
+    }
 }

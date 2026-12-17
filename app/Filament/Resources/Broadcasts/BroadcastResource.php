@@ -21,6 +21,10 @@ use Filament\Tables\Table;
  */
 class BroadcastResource extends Resource
 {
+    protected static ?int $navigationSort = 20;
+
+    protected static bool $hasTitleCaseModelLabel = false;
+
     protected static ?string $model = Broadcast::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMegaphone;
@@ -33,6 +37,11 @@ class BroadcastResource extends Resource
     public static function table(Table $table): Table
     {
         return BroadcastsTable::configure($table);
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('navigation.manage');
     }
 
     public static function getNavigationLabel(): string

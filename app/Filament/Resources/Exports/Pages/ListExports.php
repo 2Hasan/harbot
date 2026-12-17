@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Exports\Pages;
 
-use App\Enums\BotStatus;
 use App\Exports\Exporter;
 use App\Filament\Resources\Exports\ExportResource;
+use App\Filament\Support\HidesBreadcrumbs;
 use App\Models\Bot;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -19,6 +19,8 @@ use Illuminate\Contracts\Support\Htmlable;
 
 class ListExports extends ListRecords
 {
+    use HidesBreadcrumbs;
+
     protected static string $resource = ExportResource::class;
 
     public function getSubheading(): string|Htmlable|null
@@ -34,6 +36,7 @@ class ListExports extends ListRecords
         return [
             Action::make('new')
                 ->label(__('growth.exports.new'))
+                ->modalSubmitActionLabel(__('growth.exports.submit'))
                 ->color('primary')
                 ->schema([
                     Select::make('kind')
@@ -48,8 +51,8 @@ class ListExports extends ListRecords
 
                     Select::make('bot_id')
                         ->label(__('growth.exports.bot'))
+                        // A paused bot keeps its data, so it can be exported too.
                         ->options(fn (): array => Bot::query()
-                            ->where('status', BotStatus::Active->value)
                             ->orderBy('name')
                             ->pluck('name', 'id')
                             ->all())

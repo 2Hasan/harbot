@@ -66,6 +66,14 @@ return [
         'filter_from' => 'From date',
         'filter_until' => 'To date',
         'empty' => 'No entries yet.',
+        'targets' => [
+            'bot' => 'Bot',
+            'bot_user' => 'Bot user',
+            'broadcast' => 'Broadcast',
+            'export' => 'Export',
+            'plugin' => 'Plugin',
+            'user' => 'Account',
+        ],
         'actions' => [
             'bot.added' => 'Bot connected',
             'bot.activated' => 'Bot activated',
@@ -100,6 +108,8 @@ return [
             'logout' => 'Sign out',
             'login_failed' => 'Failed sign-in',
             'settings.changed' => 'Settings changed',
+            'account.updated' => 'Account updated',
+            'account.password_changed' => 'Password changed',
             'user.two_factor_enabled' => 'Two-factor turned on',
             'user.two_factor_disabled' => 'Two-factor turned off',
             'user.recovery_codes_regenerated' => 'Recovery codes regenerated',

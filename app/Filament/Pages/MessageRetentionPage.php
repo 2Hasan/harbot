@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Conversations\MessageRetention;
+use App\Models\Message;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -18,7 +19,10 @@ class MessageRetentionPage extends Page
 {
     protected static ?string $slug = 'message-retention';
 
-    protected static ?int $navigationSort = 90;
+    protected string $view = 'filament.pages.message-retention';
+
+    // Settings links here. It is not in the navigation.
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function getNavigationLabel(): string|Htmlable
     {
@@ -33,6 +37,20 @@ class MessageRetentionPage extends Page
     public function getSubheading(): string|Htmlable|null
     {
         return __('users.retention.current', ['days' => app(MessageRetention::class)->days()]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        $oldest = Message::query()->oldest('id')->first()?->created_at;
+
+        return [
+            'days' => app(MessageRetention::class)->days(),
+            'stored' => Message::query()->count(),
+            'oldest' => $oldest?->translatedFormat('j M Y'),
+        ];
     }
 
     /**

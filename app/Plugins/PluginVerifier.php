@@ -6,6 +6,8 @@ namespace App\Plugins;
 
 use Illuminate\Support\Facades\Process;
 
+use function Illuminate\Support\php_binary;
+
 /**
  * Loads a candidate plugin in a separate PHP process (§4, installation). A syntax error or a class that
  * clashes with an already loaded one then cannot crash the panel request.
@@ -17,7 +19,8 @@ final class PluginVerifier
      */
     public function verify(string $directory): void
     {
-        $result = Process::timeout(60)->run([PHP_BINARY, base_path('artisan'), 'plugin:verify', $directory]);
+        // Not PHP_BINARY: behind PHP-FPM that is the FPM server, which cannot run artisan, so every upload would fail.
+        $result = Process::timeout(60)->run([php_binary(), base_path('artisan'), 'plugin:verify', $directory]);
 
         if ($result->failed()) {
             $reason = trim($result->errorOutput()) !== '' ? trim($result->errorOutput()) : trim($result->output());

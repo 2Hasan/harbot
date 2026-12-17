@@ -35,6 +35,11 @@
 
             <dl class="grid gap-5 text-sm sm:grid-cols-2">
                 <div class="space-y-1">
+                    <dt class="text-gray-500 dark:text-gray-400">{{ __('settings.general.language') }}</dt>
+                    <dd class="font-medium text-gray-950 dark:text-white"><bdi>{{ $language }}</bdi></dd>
+                </div>
+
+                <div class="space-y-1">
                     <dt class="text-gray-500 dark:text-gray-400">{{ __('settings.general.owner') }}</dt>
                     <dd class="font-medium tabular-nums text-gray-950 dark:text-white"><bdi>{{ $ownerTelegramId ?? __('settings.not_set') }}</bdi></dd>
                 </div>
@@ -44,7 +49,7 @@
                     <dd class="font-medium text-gray-950 dark:text-white"><bdi>{{ $defaultTimeZone }}</bdi></dd>
                 </div>
 
-                <div class="space-y-1 sm:col-span-2">
+                <div class="space-y-1">
                     <dt class="text-gray-500 dark:text-gray-400">{{ __('settings.general.unknown_reply') }}</dt>
                     <dd class="whitespace-pre-line text-gray-950 dark:text-white">{{ $unknownCommandReply ?? __('settings.general.built_in') }}</dd>
                 </div>

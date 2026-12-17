@@ -52,6 +52,7 @@ class UpdateLogInfolist
                         TextEntry::make('result')
                             ->label(__('insight.update_log.result'))
                             ->badge()
+                            ->extraAttributes(['class' => 'hb-status'])
                             ->formatStateUsing(fn (UpdateResult $state): string => $state->label()),
 
                         TextEntry::make('note')

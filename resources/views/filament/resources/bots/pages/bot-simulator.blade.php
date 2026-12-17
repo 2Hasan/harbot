@@ -10,7 +10,7 @@
 
                     {{-- The bot's replies, on the other side. --}}
                     @foreach ($turn['replies'] as $reply)
-                        <div class="flex justify-end">
+                        <div class="flex items-end justify-end gap-2">
                             <div class="max-w-[75%] space-y-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-gray-800">
                                 @if ($reply['photo'])
                                     <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('simulator.photo') }}</p>
@@ -41,6 +41,7 @@
                                     </div>
                                 @endif
                             </div>
+                            <img src="{{ $mark }}" alt="" class="size-7 shrink-0 rounded-[3px]">
                         </div>
                     @endforeach
 
@@ -66,7 +67,7 @@
                     @endif
                 </div>
             @empty
-                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('simulator.empty') }}</p>
+                <p class="py-12 text-center text-sm text-gray-500 dark:text-gray-400">{{ __('simulator.empty') }}</p>
             @endforelse
         </section>
 
@@ -74,12 +75,14 @@
             <input
                 type="text"
                 wire:model="message"
+                aria-label="{{ __('simulator.placeholder') }}"
                 placeholder="{{ __('simulator.placeholder') }}"
                 autocomplete="off"
-                class="block w-full rounded-[3px] border-gray-300 text-sm dark:border-white/10 dark:bg-gray-900 dark:text-white"
+                autofocus
+                class="block w-full rounded-[3px] border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950 placeholder:text-gray-500 focus-visible:outline-2 focus-visible:outline-primary-600 dark:border-white/10 dark:bg-gray-900 dark:text-white dark:placeholder:text-gray-400"
             >
-            <button type="submit" class="inline-flex shrink-0 items-center justify-center rounded-[3px] bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-500">{{ __('simulator.send') }}</button>
-            <button type="button" wire:click="clear" class="inline-flex shrink-0 items-center justify-center rounded-[3px] border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-white/10 dark:text-gray-200 dark:hover:bg-white/5">{{ __('simulator.clear') }}</button>
+            <x-filament::button type="submit">{{ __('simulator.send') }}</x-filament::button>
+            <x-filament::button type="button" color="gray" wire:click="clear">{{ __('simulator.clear') }}</x-filament::button>
         </form>
     </div>
 </x-filament-panels::page>

@@ -41,7 +41,7 @@ it('shows the validation messages in Arabic when the interface is Arabic', funct
         'email' => 'owner@example.test',
         'password' => 'a-long-test-password',
         'password_confirmation' => 'a-long-test-password',
-    ])->assertSessionHasErrors(['name' => 'الحقل الاسم مطلوب.']);
+    ])->assertSessionHasErrors(['name' => 'حقل الاسم مطلوب.']);
 });
 
 it('shows the validation messages in English when the interface is English', function () {

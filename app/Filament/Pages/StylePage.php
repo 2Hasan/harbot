@@ -16,7 +16,8 @@ class StylePage extends Page
 {
     protected string $view = 'filament.pages.style';
 
-    protected static ?int $navigationSort = 100;
+    // An internal reference (§12), open at /style for whoever works on the design. It is not in the navigation.
+    protected static bool $shouldRegisterNavigation = false;
 
     protected static ?string $slug = 'style';
 

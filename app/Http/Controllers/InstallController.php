@@ -23,16 +23,23 @@ final class InstallController extends Controller
 {
     public function __construct(private readonly GeneralSettings $general) {}
 
-    public function show(): View|RedirectResponse
+    public function show(Request $request): View|RedirectResponse
     {
         if (User::query()->exists()) {
             return $this->toPanel();
         }
 
+        // Choosing a language shows the page in it right away. After a mistake in the form, the choice is kept.
+        $chosen = $request->query('locale') ?? $request->old('locale');
+
+        if (is_string($chosen) && in_array($chosen, GeneralSettings::LOCALES, true)) {
+            app()->setLocale($chosen);
+        }
+
         return view('install', [
             'mark' => BotMark::svg(0),
             'locales' => GeneralSettings::LOCALES,
-            'defaultLocale' => $this->general->locale(),
+            'defaultLocale' => app()->getLocale(),
             'timeZones' => timezone_identifiers_list(),
             'defaultTimeZone' => config()->string('telegram.default_time_zone', 'Asia/Bahrain'),
         ]);
@@ -42,6 +49,13 @@ final class InstallController extends Controller
     {
         if (User::query()->exists()) {
             return $this->toPanel();
+        }
+
+        // A mistake in the form is explained in the language that was chosen in it.
+        $chosen = $request->input('locale');
+
+        if (is_string($chosen) && in_array($chosen, GeneralSettings::LOCALES, true)) {
+            app()->setLocale($chosen);
         }
 
         $data = $request->validate([

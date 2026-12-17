@@ -22,7 +22,8 @@ class GenerateExport implements ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = 900;
+    // Below the worker's 600 seconds and the queue's 660, so a slow export is never handed to a second worker.
+    public int $timeout = 590;
 
     public function __construct(public int $exportId)
     {
@@ -45,5 +46,19 @@ class GenerateExport implements ShouldQueue
                 'error' => mb_substr($e->getMessage(), 0, 500),
             ]);
         }
+    }
+
+    /**
+     * The worker was stopped before the file was finished. Without this, the export would stay "queued" for good.
+     */
+    public function failed(?Throwable $e): void
+    {
+        Export::query()
+            ->whereKey($this->exportId)
+            ->where('status', Export::QUEUED)
+            ->update([
+                'status' => Export::FAILED,
+                'error' => 'The export took too long. Choose a shorter period and try again.',
+            ]);
     }
 }

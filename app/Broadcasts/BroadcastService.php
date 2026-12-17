@@ -170,7 +170,8 @@ final class BroadcastService
 
         $this->audit->record('broadcast.resumed', $broadcast, ['after' => ['status' => BroadcastStatus::Sending->value]]);
 
-        $this->dispatchPending($broadcast);
+        // The pause may have come before the recipients were copied. The job copies them once, then queues the pending ones.
+        PrepareBroadcast::dispatch($broadcast->id)->afterCommit();
     }
 
     /**

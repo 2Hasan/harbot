@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Charts;
 
+use App\Design\Palette;
 use App\Filament\Charts\Concerns\ChoosesPeriod;
 use App\Models\Bot;
 use App\Stats\StatsSeries;
@@ -43,7 +44,7 @@ class BotActiveUsersChart extends ChartWidget
 
         return [
             'datasets' => [
-                ['label' => __('insight.charts.active_users'), 'data' => $series['active_users'], 'borderColor' => '#A8761F', 'fill' => false],
+                ['label' => __('insight.charts.active_users'), 'data' => $series['active_users'], 'borderColor' => Palette::CHART_MAIN, 'fill' => false],
             ],
             'labels' => $series['labels'],
         ];

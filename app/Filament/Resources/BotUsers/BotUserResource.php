@@ -18,6 +18,10 @@ use Illuminate\Database\Eloquent\Model;
  */
 class BotUserResource extends Resource
 {
+    protected static ?int $navigationSort = 10;
+
+    protected static bool $hasTitleCaseModelLabel = false;
+
     protected static ?string $model = BotUser::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
@@ -25,6 +29,11 @@ class BotUserResource extends Resource
     public static function table(Table $table): Table
     {
         return BotUsersTable::configure($table);
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('navigation.manage');
     }
 
     public static function getNavigationLabel(): string

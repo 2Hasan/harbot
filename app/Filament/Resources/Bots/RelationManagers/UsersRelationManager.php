@@ -10,6 +10,7 @@ use App\Filament\Resources\Bots\BotResource;
 use App\Models\Bot;
 use App\Models\BotUser;
 use App\Models\Tag;
+use App\Telegram\Username;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -51,6 +52,7 @@ class UsersRelationManager extends RelationManager
                     ->label(__('users.panel.status'))
                     ->formatStateUsing(fn (UserStatus $state): string => $state->label())
                     ->badge()
+                    ->extraAttributes(['class' => 'hb-status'])
                     ->color(fn (UserStatus $state): string => match ($state) {
                         UserStatus::Active => 'success',
                         UserStatus::BlockedBot => 'gray',
@@ -63,8 +65,7 @@ class UsersRelationManager extends RelationManager
                 TextColumn::make('rate_limited_count')
                     ->label(__('operations.panel.limit_hits'))
                     ->numeric()
-                    ->badge()
-                    ->color(fn (BotUser $record): string => $record->rate_limited_count >= config()->integer('platform.flood.repeat_threshold', 3) ? 'danger' : 'gray')
+                    ->color(fn (BotUser $record): ?string => $record->rate_limited_count >= config()->integer('platform.flood.repeat_threshold', 3) ? 'danger' : null)
                     ->sortable(),
                 TextColumn::make('message_count')
                     ->label(__('users.panel.messages'))
@@ -113,6 +114,6 @@ class UsersRelationManager extends RelationManager
     {
         $username = $record->telegramUser?->username;
 
-        return $username !== null ? '@'.$username : null;
+        return Username::display($username);
     }
 }

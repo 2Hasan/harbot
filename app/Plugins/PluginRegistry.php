@@ -16,6 +16,9 @@ final class PluginRegistry
 {
     private const CACHE_KEY = 'plugins.manifests';
 
+    /** Where plugin:build writes its packages. It sits beside the plugins, and it is not one. */
+    private const BUILDS_FOLDER = 'builds';
+
     /** @var array<string, BotPlugin> */
     private array $instances = [];
 
@@ -161,6 +164,10 @@ final class PluginRegistry
         $manifests = [];
 
         foreach (glob(rtrim($root, '/\\').DIRECTORY_SEPARATOR.'*', GLOB_ONLYDIR) ?: [] as $directory) {
+            if (basename($directory) === self::BUILDS_FOLDER) {
+                continue;
+            }
+
             try {
                 $manifest = PluginManifest::load($directory);
             } catch (PluginException $e) {

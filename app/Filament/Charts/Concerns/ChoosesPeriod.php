@@ -21,6 +21,22 @@ trait ChoosesPeriod
         ];
     }
 
+    /**
+     * Every chart here counts things, so the scale starts at zero and has whole steps, even for a week with no activity.
+     *
+     * @return array<string, mixed>
+     */
+    protected function getOptions(): array
+    {
+        return [
+            'scales' => [
+                'x' => ['grid' => ['display' => false]],
+                'y' => ['min' => 0, 'suggestedMax' => 4, 'ticks' => ['precision' => 0]],
+            ],
+            'elements' => ['point' => ['radius' => 2]],
+        ];
+    }
+
     private function periodLabel(string $key): string
     {
         $label = __($key);

@@ -11,6 +11,7 @@ use App\Models\Bot;
 use App\Models\BotUser;
 use App\Models\StartLink;
 use App\Models\Tag;
+use App\Telegram\Username;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -34,7 +35,7 @@ class BotUsersTable
                     ->description(function (BotUser $record): ?string {
                         $username = $record->telegramUser?->username;
 
-                        return $username !== null ? '@'.$username : null;
+                        return Username::display($username);
                     })
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query
                         ->whereIn('bot_user.telegram_user_id', UserListing::matchingUsers($search))),
@@ -46,6 +47,7 @@ class BotUsersTable
                     ->label(__('users.panel.status'))
                     ->formatStateUsing(fn (UserStatus $state): string => $state->label())
                     ->badge()
+                    ->extraAttributes(['class' => 'hb-status'])
                     ->color(fn (UserStatus $state): string => match ($state) {
                         UserStatus::Active => 'success',
                         UserStatus::BlockedBot => 'gray',

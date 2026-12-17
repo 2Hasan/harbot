@@ -37,6 +37,25 @@ class BotSimulator extends Page
         return __('simulator.title');
     }
 
+    /**
+     * @return array<string>
+     */
+    public function getBreadcrumbs(): array
+    {
+        return [
+            BotResource::getUrl('view', ['record' => $this->bot()]) => $this->bot()->name,
+            __('simulator.open'),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        return ['mark' => $this->bot()->photoUrl()];
+    }
+
     public function getSubheading(): string|Htmlable|null
     {
         return __('simulator.help');

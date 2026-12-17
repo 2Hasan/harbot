@@ -10,12 +10,17 @@ return [
 
     'navigation' => 'Bots',
     'singular' => 'bot',
+    'all' => 'All bots',
+    'details' => 'Details',
+    'webhook' => 'Webhook',
+    'webhook_never_checked' => 'Not checked yet',
     'add' => 'Connect bot',
     'add_another' => 'Connect bot and start another',
 
     'status' => [
         'active' => 'Active',
         'paused' => 'Paused',
+        'maintenance' => 'Maintenance',
     ],
 
     'fields' => [
@@ -36,6 +41,8 @@ return [
 
     'actions' => [
         'activate' => 'Activate',
+        'more' => 'More',
+        'edit' => 'Change time zone',
         'pause' => 'Pause',
         'delete' => 'Delete',
         'restore' => 'Restore',

@@ -17,22 +17,22 @@ use Illuminate\Contracts\Support\Htmlable;
  */
 class SystemHealthPage extends Page
 {
+    protected static ?int $navigationSort = 10;
+
     protected static ?string $slug = 'system-health';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedHeart;
 
-    protected static ?int $navigationSort = 81;
-
     protected string $view = 'filament.pages.system-health';
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('navigation.monitor');
+    }
 
     public static function getNavigationLabel(): string|Htmlable
     {
         return __('insight.health.navigation');
-    }
-
-    public static function getNavigationGroup(): ?string
-    {
-        return __('insight.navigation_group');
     }
 
     public function getTitle(): string|Htmlable

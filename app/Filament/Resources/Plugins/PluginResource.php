@@ -23,9 +23,15 @@ use Illuminate\Database\Eloquent\Model;
  */
 class PluginResource extends Resource
 {
-    protected static ?string $model = Plugin::class;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPuzzlePiece;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static ?int $navigationSort = 30;
+
+    protected static bool $hasTitleCaseModelLabel = false;
+
+    protected static ?string $recordTitleAttribute = 'name';
+
+    protected static ?string $model = Plugin::class;
 
     /**
      * A plugin is found by its name or its slug (§9).
@@ -40,6 +46,11 @@ class PluginResource extends Resource
     public static function getGlobalSearchResultTitle(Model $record): string
     {
         return $record instanceof Plugin ? $record->name : '';
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('navigation.manage');
     }
 
     public static function getNavigationLabel(): string

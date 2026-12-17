@@ -3,27 +3,10 @@
 use App\Enums\BotStatus;
 use App\Models\Plugin;
 use App\Models\PluginAssignment;
-use App\Plugins\PackageException;
 use App\Plugins\PluginInstaller;
 use App\Plugins\PluginRegistry;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Tests\Support\PackageZip;
-
-/**
- * A package for a plugin from examples/plugins or tests/Fixtures/plugins.
- *
- * @param  array<string, mixed>  $manifestChanges
- * @param  array<string, string>  $extraFiles
- */
-function installerPackage(string $slug, array $manifestChanges = [], array $extraFiles = []): string
-{
-    $folder = is_dir(base_path('examples/plugins/'.$slug))
-        ? base_path('examples/plugins/'.$slug)
-        : base_path('tests/Fixtures/plugins/'.$slug);
-
-    return PackageZip::fromFolder($folder, '', $manifestChanges, $extraFiles);
-}
 
 function installedFolder(string $slug): string
 {
@@ -39,26 +22,6 @@ function installedVersion(string $slug): ?string
     $version = is_array($manifest) ? ($manifest['version'] ?? null) : null;
 
     return is_string($version) ? $version : null;
-}
-
-/**
- * Installs and returns the plugin. A failure is returned as its error key, or null.
- */
-function installOutcome(string $zip, bool $update = false): ?string
-{
-    try {
-        $installer = app(PluginInstaller::class);
-
-        if ($update) {
-            $installer->update($zip);
-        } else {
-            $installer->install($zip);
-        }
-    } catch (PackageException $e) {
-        return $e->key;
-    }
-
-    return null;
 }
 
 beforeEach(function () {

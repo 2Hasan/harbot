@@ -79,8 +79,13 @@ final class ExportWriter
 
     private function cell(mixed $value): string
     {
+        // A number is never a formula. Group ids are negative, and they must stay as Telegram wrote them.
+        if (is_int($value) || is_float($value)) {
+            return (string) $value;
+        }
+
         $text = is_scalar($value) ? (string) $value : '';
 
-        return $text !== '' && str_contains('=+-@', $text[0]) ? "'".$text : $text;
+        return $text !== '' && str_contains("=+-@\t\r", $text[0]) ? "'".$text : $text;
     }
 }

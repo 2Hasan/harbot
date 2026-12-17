@@ -8,7 +8,6 @@ use App\Enums\BroadcastStatus;
 use App\Filament\Resources\Broadcasts\BroadcastResource;
 use App\Models\Broadcast;
 use Filament\Actions\Action;
-use Filament\Actions\ViewAction;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -33,7 +32,9 @@ class BroadcastsTable
                 TextColumn::make('status')
                     ->label(__('broadcasts.fields.status'))
                     ->badge()
-                    ->formatStateUsing(fn (BroadcastStatus $state): string => $state->label()),
+                    ->extraAttributes(['class' => 'hb-status'])
+                    ->formatStateUsing(fn (BroadcastStatus $state): string => $state->label())
+                    ->color(fn (BroadcastStatus $state): string => $state->color()),
 
                 TextColumn::make('progress')
                     ->label(__('broadcasts.fields.progress'))
@@ -49,11 +50,9 @@ class BroadcastsTable
                     ->label(__('broadcasts.fields.created_at'))
                     ->dateTime(),
             ])
-            ->recordActions([
-                ViewAction::make(),
-            ])
             ->defaultSort('created_at', 'desc')
             ->emptyStateHeading(__('broadcasts.panel.empty'))
+            ->emptyStateDescription(__('broadcasts.panel.empty_help'))
             ->emptyStateActions([
                 Action::make('new')
                     ->label(__('broadcasts.panel.new'))

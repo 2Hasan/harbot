@@ -10,12 +10,17 @@ return [
 
     'navigation' => 'البوتات',
     'singular' => 'بوت',
+    'all' => 'كل البوتات',
+    'details' => 'التفاصيل',
+    'webhook' => 'الويب هوك',
+    'webhook_never_checked' => 'لم يُفحص بعد',
     'add' => 'ربط بوت',
     'add_another' => 'ربط بوت وبدء ربط آخر',
 
     'status' => [
         'active' => 'نشط',
         'paused' => 'متوقف',
+        'maintenance' => 'صيانة',
     ],
 
     'fields' => [
@@ -36,6 +41,8 @@ return [
 
     'actions' => [
         'activate' => 'تفعيل',
+        'more' => 'المزيد',
+        'edit' => 'تغيير المنطقة الزمنية',
         'pause' => 'إيقاف',
         'delete' => 'حذف',
         'restore' => 'استعادة',

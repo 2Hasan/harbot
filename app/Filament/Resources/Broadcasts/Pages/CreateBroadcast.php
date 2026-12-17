@@ -19,6 +19,7 @@ use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Schema;
 use Filament\Support\Exceptions\Halt;
 use Illuminate\Contracts\Support\Arrayable;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
 use Throwable;
 
@@ -31,6 +32,11 @@ class CreateBroadcast extends CreateRecord
 
     /** Which action asked for the record: "draft", "schedule", or "send". It is set just before the create. */
     public string $mode = 'draft';
+
+    public function getTitle(): string|Htmlable
+    {
+        return __('broadcasts.panel.new');
+    }
 
     public function form(Schema $schema): Schema
     {
@@ -68,7 +74,7 @@ class CreateBroadcast extends CreateRecord
 
             Action::make('schedule')
                 ->label(__('broadcasts.panel.schedule'))
-                ->color('warning')
+                ->color('gray')
                 ->action(function (): void {
                     $this->mode = 'schedule';
                     $this->create();
@@ -76,6 +82,7 @@ class CreateBroadcast extends CreateRecord
 
             Action::make('send')
                 ->label(__('broadcasts.panel.send_now'))
+                ->modalSubmitActionLabel(__('broadcasts.panel.send_now'))
                 ->color('primary')
                 ->requiresConfirmation()
                 ->modalDescription(fn (): string => $this->confirmation())

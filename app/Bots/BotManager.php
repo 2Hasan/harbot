@@ -140,6 +140,7 @@ final class BotManager
         }
 
         $this->audit->record('bot.deleted_permanently', $bot, ['telegram_id' => $bot->telegram_id]);
+        $this->removePhoto($bot);
         $bot->forceDelete();
     }
 
@@ -233,6 +234,9 @@ final class BotManager
             $bytes = $this->api->profilePhoto($bot->token, $bot->telegram_id);
 
             if ($bytes === null) {
+                // The photo was removed on Telegram, or there never was one.
+                $this->removePhoto($bot);
+
                 return;
             }
 
@@ -243,5 +247,15 @@ final class BotManager
             // Logged without the error text, which can contain the file URL and the token.
             Log::notice('Bot profile photo could not be stored.', ['bot_id' => $bot->id]);
         }
+    }
+
+    private function removePhoto(Bot $bot): void
+    {
+        if ($bot->photo_path === null) {
+            return;
+        }
+
+        Storage::disk('public')->delete($bot->photo_path);
+        $bot->update(['photo_path' => null]);
     }
 }

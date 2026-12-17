@@ -9,6 +9,7 @@ use App\Models\Plugin;
 use App\Models\PluginAssignment;
 use App\Plugins\PackageException;
 use App\Plugins\PluginAssignments;
+use App\Telegram\Username;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -34,11 +35,12 @@ class BotsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('name')
                     ->label(__('plugins.panel.name'))
-                    ->description(fn (Bot $record): ?string => $record->username !== null ? '@'.$record->username : null),
+                    ->description(fn (Bot $record): ?string => Username::display($record->username)),
                 TextColumn::make('state')
                     ->label(__('plugins.panel.status'))
                     ->state(fn (Bot $record): string => $this->isOn($record) ? __('plugins.panel.on') : __('plugins.panel.off'))
                     ->badge()
+                    ->extraAttributes(['class' => 'hb-status'])
                     ->color(fn (Bot $record): string => $this->isOn($record) ? 'success' : 'gray'),
                 TextColumn::make('setup')
                     ->label(__('plugins.panel.settings'))

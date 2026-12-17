@@ -48,6 +48,7 @@ class PluginTasksWidget extends TableWidget
                 TextColumn::make('result')
                     ->label(__('growth.tasks.result'))
                     ->badge()
+                    ->extraAttributes(['class' => 'hb-status'])
                     ->formatStateUsing(fn (?string $state): string => match ($state) {
                         'ok' => __('growth.tasks.ok'),
                         'failed' => __('growth.tasks.failed'),

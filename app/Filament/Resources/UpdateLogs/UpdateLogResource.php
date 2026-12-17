@@ -21,6 +21,10 @@ use Illuminate\Database\Eloquent\Model;
  */
 class UpdateLogResource extends Resource
 {
+    protected static ?int $navigationSort = 20;
+
+    protected static bool $hasTitleCaseModelLabel = false;
+
     protected static ?string $model = UpdateLog::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
@@ -35,14 +39,14 @@ class UpdateLogResource extends Resource
         return UpdateLogsTable::configure($table);
     }
 
+    public static function getNavigationGroup(): ?string
+    {
+        return __('navigation.monitor');
+    }
+
     public static function getNavigationLabel(): string
     {
         return __('insight.update_log.navigation');
-    }
-
-    public static function getNavigationGroup(): ?string
-    {
-        return __('insight.navigation_group');
     }
 
     public static function getModelLabel(): string

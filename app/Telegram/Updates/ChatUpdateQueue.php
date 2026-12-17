@@ -55,6 +55,14 @@ final class ChatUpdateQueue
         return Cache::lock('telegram:chat-lock:'.$botId.':'.$chatKey, self::LOCK_SECONDS);
     }
 
+    /**
+     * Frees a chat's lock whoever holds it. Only for a worker that was stopped before it could release the lock itself.
+     */
+    public function forceRelease(int $botId, string $chatKey): void
+    {
+        $this->lock($botId, $chatKey)->forceRelease();
+    }
+
     private function key(int $botId, string $chatKey): string
     {
         return 'telegram:chat-queue:'.$botId.':'.$chatKey;

@@ -11,6 +11,7 @@ use App\Telegram\Updates\ChatUpdateQueue;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
+use Throwable;
 
 /**
  * The one webhook route for all bots: POST /telegram/{uuid} (§3).
@@ -47,8 +48,10 @@ class TelegramWebhookController extends Controller
         }
 
         // Cache::add is atomic, so two copies of one update cannot both pass (§3).
+        $seenKey = 'telegram:seen:'.$bot->id.':'.$updateId;
+
         $isNew = Cache::add(
-            'telegram:seen:'.$bot->id.':'.$updateId,
+            $seenKey,
             true,
             config()->integer('telegram.update_memory', 172800),
         );
@@ -59,10 +62,17 @@ class TelegramWebhookController extends Controller
 
         $chatKey = ChatKey::fromUpdate($update);
 
-        // The raw body is stored as sent, so the job never needs php://input.
-        $queue->push($bot->id, $chatKey, $updateId, $request->getContent());
+        try {
+            // The raw body is stored as sent, so the job never needs php://input.
+            $queue->push($bot->id, $chatKey, $updateId, $request->getContent());
 
-        ProcessChatUpdates::dispatch($bot->id, $chatKey);
+            ProcessChatUpdates::dispatch($bot->id, $chatKey);
+        } catch (Throwable $e) {
+            // Telegram sends the update again after an error. It must not look like a duplicate then.
+            Cache::forget($seenKey);
+
+            throw $e;
+        }
 
         return response('', 200);
     }

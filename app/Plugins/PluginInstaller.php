@@ -51,6 +51,7 @@ final class PluginInstaller
         $previous = Plugin::query()->where('slug', $staged->slug)->first();
 
         File::moveDirectory($staged->path, $target);
+        $this->forgetCompiled($target);
 
         $plugin = Plugin::query()->updateOrCreate(
             ['slug' => $staged->slug],
@@ -117,6 +118,7 @@ final class PluginInstaller
 
         File::moveDirectory($target, $backup);
         File::moveDirectory($staged->path, $target);
+        $this->forgetCompiled($target);
         $this->refresh();
 
         try {
@@ -125,6 +127,7 @@ final class PluginInstaller
             // The new migrations were rolled back with their transaction. Put the previous version back.
             File::deleteDirectory($target);
             File::moveDirectory($backup, $target);
+            $this->forgetCompiled($target);
             $this->refresh();
 
             throw $e;
@@ -278,6 +281,23 @@ final class PluginInstaller
     {
         $this->registry->forget();
         $this->registry->registerAutoloaders();
+    }
+
+    /**
+     * Drops the compiled copy of each plugin file from this process's OPcache. A new version has the same file names, and a
+     * server that does not check timestamps would otherwise keep showing the old plugin in the panel (D-007).
+     */
+    private function forgetCompiled(string $directory): void
+    {
+        if (! function_exists('opcache_invalidate')) {
+            return;
+        }
+
+        foreach (File::allFiles($directory) as $file) {
+            if ($file->getExtension() === 'php') {
+                opcache_invalidate($file->getPathname(), true);
+            }
+        }
     }
 
     /**

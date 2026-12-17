@@ -134,6 +134,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - English is added and is the default language (D-097). `lang/en` mirrors `lang/ar` key for key, 616 strings each, and `tests/Unit/Translations/LanguageParityTest.php` checks the keys and the placeholders. The test suite stays in Arabic through `phpunit.xml`. Browser check on 6 December 2026: the login page, the bot create page, and the overview, in English and left to right.
 - The install page and the language switch (D-098). Until an owner account exists, every page leads to `/install`, which sets the interface language, the default time zone for new bots, and the owner account. The owner is created by `App\Users\CreateOwner`, which `admin:create` also uses. Settings has an "Interface language" field. A full run had 335 passing tests and one failing test, a guest request to Horizon, which the install guard had redirected. The test now creates the owner first, and it passes (3 of 3). Pint passes on 358 files, and Larastan level 9 reports no errors.
 - Validation messages are in Arabic and English: `lang/ar/validation.php` and `lang/en/validation.php`, with the same keys and placeholders. The English file is Laravel's default, with field names. Two tests check the messages in each language. The full suite passes 339 tests (925 assertions), Pint passes on 359 files, and Larastan level 9 reports no errors.
+- A full review of the code and the design (D-100, 17 December 2026) fixed reliability bugs in the update queue, the broadcasts, the exports, and plugin uploads; two notification buttons that did nothing; raw keys in the audit log; and the navigation, which now lists the bots first as §12 asks. New tests cover each fix.
 - `admin:create` asks for the owner's name, email, and password in the terminal. No owner credentials are kept in `.env` any more, and `config/admin.php` is removed (D-099).
 
 ## In progress
@@ -141,7 +142,6 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 
 ## Next
 - The Users table with data, and two-factor turned on end to end, if they should be checked by hand.
-- The installer on a fresh database, and the Settings language field opened in the browser. Neither was checked in the browser (D-098).
 
 ## Known issues
 - Phase 2 was checked against a real Telegram test bot through long polling only (5 December 2026). The bot answered `/start` and `/help`; a plain-text message got no reply. That is what §4 specifies: without a plugin that opts in to free text, the message is recorded and ignored (confirmed on 8 December 2026). The webhook path is not checked: it needs a public HTTPS address, and `bot:sync` would set a localhost webhook. Check it end to end before relying on it.
@@ -154,8 +154,7 @@ Current state of the project. This file, together with [DECISIONS.md](DECISIONS.
 - The subject of commit `a0fc87c` (phase 10) starts with a UTF-8 byte-order mark. Git accepts it and the history works, so it stays. Removing it would rewrite `main`, which needs a force push, and that is not done.
 - Nutgram's `middleware()` prepends each entry. When a second pipeline stage is added, check the order in a test (D-038).
 - The PHP-version blocker is resolved (D-024, option A). The openspout override is documented there and has a planned revisit point.
-- Docker Desktop needs virtualization enabled in BIOS on this machine. It was enabled, and the engine now runs. If the engine stops after a restart, check firmware virtualization first (D-034). On 8 December 2026 the engine had stopped and the three containers exited. Docker Desktop was started and `docker compose up -d` brought them back. The bot poller runs inside the app container, so it had to be started again.
-- Page loads take about 8 to 10 seconds in development on the Windows bind mount. Not a correctness issue. To investigate in a later phase.
+- Docker Desktop needs virtualization enabled in BIOS on this machine. It was enabled, and the engine now runs. If the engine stops after a restart, check firmware virtualization first (D-034). On 8 December 2026 the engine had stopped and the three containers exited. Docker Desktop was started and `docker compose up -d` brought them back. The containers and the `bot-poll` service now come back on their own (D-100).
 - Opening a page in the browser pane can show an old copy from the browser cache. Use a cache-busting query string when checking changes.
 - The Sail shell script does not run on Git Bash (D-034).
 - Filament 5 requires openspout 4.23 (D-024). The override is in place and documented.

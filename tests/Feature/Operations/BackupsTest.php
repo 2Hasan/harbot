@@ -76,3 +76,13 @@ it('starts a backup on the queue when asked from the panel', function () {
 
     Queue::assertPushed(QueuedCommand::class);
 });
+
+it('knows every notification of the backup package, so a good backup is never reported as failed', function () {
+    $classes = array_map(
+        fn (string $file): string => 'Spatie\\Backup\\Notifications\\Notifications\\'.basename($file, '.php'),
+        glob(base_path('vendor/spatie/laravel-backup/src/Notifications/Notifications/*.php')) ?: [],
+    );
+
+    expect($classes)->not->toBeEmpty()
+        ->and(array_diff($classes, array_keys(config()->array('backup.notifications.notifications'))))->toBe([]);
+});

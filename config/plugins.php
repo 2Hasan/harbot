@@ -15,7 +15,7 @@ return [
 
     // Commands and slugs that belong to the system (§4, D-010).
     'reserved_commands' => ['start', 'help'],
-    'reserved_slugs' => ['src'],
+    'reserved_slugs' => ['src', 'builds'],
 
     /*
     |--------------------------------------------------------------------------

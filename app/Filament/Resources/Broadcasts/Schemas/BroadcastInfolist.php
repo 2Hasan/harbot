@@ -28,7 +28,9 @@ class BroadcastInfolist
                         TextEntry::make('status')
                             ->label(__('broadcasts.fields.status'))
                             ->badge()
-                            ->formatStateUsing(fn (BroadcastStatus $state): string => $state->label()),
+                            ->extraAttributes(['class' => 'hb-status'])
+                            ->formatStateUsing(fn (BroadcastStatus $state): string => $state->label())
+                            ->color(fn (BroadcastStatus $state): string => $state->color()),
 
                         TextEntry::make('total')
                             ->label(__('broadcasts.fields.total')),

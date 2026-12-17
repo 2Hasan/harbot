@@ -42,6 +42,7 @@ class UpdateLogsTable
                 TextColumn::make('result')
                     ->label(__('insight.update_log.result'))
                     ->badge()
+                    ->extraAttributes(['class' => 'hb-status'])
                     ->formatStateUsing(fn (UpdateResult $state): string => $state->label())
                     ->color(fn (UpdateResult $state): string => match ($state) {
                         UpdateResult::Failed => 'danger',

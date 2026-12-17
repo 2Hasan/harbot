@@ -9,12 +9,14 @@ use App\Enums\BotStatus;
 use App\Models\Bot;
 use App\Operations\Alerts;
 use App\Operations\OperatorSettings;
+use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Component;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 
 /**
@@ -22,9 +24,18 @@ use Illuminate\Contracts\Support\Htmlable;
  */
 class AlertSettingsPage extends Page
 {
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBell;
+
+    protected static ?int $navigationSort = 20;
+
     protected static ?string $slug = 'alert-settings';
 
-    protected static ?int $navigationSort = 92;
+    protected string $view = 'filament.pages.alert-settings';
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('navigation.system');
+    }
 
     public static function getNavigationLabel(): string|Htmlable
     {
@@ -38,14 +49,22 @@ class AlertSettingsPage extends Page
 
     public function getSubheading(): string|Htmlable|null
     {
-        $operator = app(OperatorSettings::class);
-        $bot = $operator->alertsBot();
-        $owner = $operator->ownerTelegramId();
+        return __('operations.panel.alerts_help');
+    }
 
-        return __('operations.panel.summary', [
-            'bot' => $bot !== null ? ($bot->username !== null ? '@'.$bot->username : $bot->name) : __('operations.panel.not_set'),
-            'owner' => $owner !== null ? (string) $owner : __('operations.panel.not_set'),
-        ]);
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        $operator = app(OperatorSettings::class);
+
+        return [
+            'bot' => $operator->alertsBot(),
+            'owner' => $operator->ownerTelegramId(),
+            'types' => $operator->alertTypes(),
+            'settingsUrl' => SettingsPage::getUrl(),
+        ];
     }
 
     /**

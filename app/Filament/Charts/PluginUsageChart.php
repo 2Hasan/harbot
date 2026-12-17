@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Charts;
 
+use App\Design\Palette;
 use App\Filament\Charts\Concerns\ChoosesPeriod;
 use App\Stats\StatsSeries;
 use Filament\Widgets\ChartWidget;
@@ -38,8 +39,8 @@ class PluginUsageChart extends ChartWidget
 
         return [
             'datasets' => [
-                ['label' => __('insight.charts.executions'), 'data' => $series['executions'], 'backgroundColor' => '#A8761F'],
-                ['label' => __('insight.charts.errors'), 'data' => $series['errors'], 'backgroundColor' => '#B02A20'],
+                ['label' => __('insight.charts.executions'), 'data' => $series['executions'], 'backgroundColor' => Palette::CHART_MAIN],
+                ['label' => __('insight.charts.errors'), 'data' => $series['errors'], 'backgroundColor' => Palette::CHART_ERROR],
             ],
             'labels' => $series['labels'],
         ];

@@ -118,6 +118,28 @@ class SendBroadcastMessage implements ShouldQueue
         $service->settle($broadcast->id);
     }
 
+    /**
+     * The job gave up, for example after waiting a whole day for a paused bot. The recipient is closed as failed, so the
+     * broadcast can still finish.
+     */
+    public function failed(?Throwable $e): void
+    {
+        $recipient = BroadcastRecipient::query()->find($this->recipientId);
+
+        if ($recipient === null || $recipient->status !== RecipientStatus::Pending) {
+            return;
+        }
+
+        $broadcast = Broadcast::query()->find($recipient->broadcast_id);
+
+        if ($broadcast === null || $broadcast->status !== BroadcastStatus::Sending) {
+            return;
+        }
+
+        $this->close($recipient, $broadcast, RecipientStatus::Failed, 'The message could not be sent within a day.');
+        app(BroadcastService::class)->settle($broadcast->id);
+    }
+
     private function close(BroadcastRecipient $recipient, Broadcast $broadcast, RecipientStatus $status, string $error): void
     {
         $recipient->update(['status' => $status->value, 'error' => mb_substr($error, 0, 255)]);

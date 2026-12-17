@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Charts;
 
+use App\Design\Palette;
 use App\Filament\Charts\Concerns\ChoosesPeriod;
 use App\Stats\StatsSeries;
 use Filament\Widgets\ChartWidget;
@@ -36,8 +37,8 @@ class OverviewActivityChart extends ChartWidget
 
         return [
             'datasets' => [
-                ['label' => __('overview.activity.incoming'), 'data' => $series['incoming'], 'borderColor' => '#A8761F', 'fill' => false],
-                ['label' => __('overview.activity.active_users'), 'data' => $series['active_users'], 'borderColor' => '#5B6B68', 'fill' => false],
+                ['label' => __('overview.activity.incoming'), 'data' => $series['incoming'], 'borderColor' => Palette::CHART_MAIN, 'fill' => false],
+                ['label' => __('overview.activity.active_users'), 'data' => $series['active_users'], 'borderColor' => Palette::CHART_SECOND, 'fill' => false],
             ],
             'labels' => $series['labels'],
         ];

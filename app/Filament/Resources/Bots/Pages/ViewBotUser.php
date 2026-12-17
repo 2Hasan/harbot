@@ -128,6 +128,7 @@ class ViewBotUser extends Page
         return [
             Action::make('reply')
                 ->label(__('users.panel.reply'))
+                ->modalSubmitActionLabel(__('users.panel.send_reply'))
                 ->color('primary')
                 ->schema([
                     Textarea::make('text')

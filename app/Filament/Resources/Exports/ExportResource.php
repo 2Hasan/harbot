@@ -18,6 +18,10 @@ use Illuminate\Database\Eloquent\Model;
  */
 class ExportResource extends Resource
 {
+    protected static ?int $navigationSort = 40;
+
+    protected static bool $hasTitleCaseModelLabel = false;
+
     protected static ?string $model = Export::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowDownTray;
@@ -27,14 +31,14 @@ class ExportResource extends Resource
         return ExportsTable::configure($table);
     }
 
+    public static function getNavigationGroup(): ?string
+    {
+        return __('navigation.manage');
+    }
+
     public static function getNavigationLabel(): string
     {
         return __('growth.exports.navigation');
-    }
-
-    public static function getNavigationGroup(): ?string
-    {
-        return __('growth.exports.group');
     }
 
     public static function getModelLabel(): string

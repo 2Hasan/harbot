@@ -15,6 +15,7 @@ use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\On;
 
 class CreateBot extends CreateRecord
 {
@@ -70,13 +71,27 @@ class CreateBot extends CreateRecord
                 Action::make('restore')
                     ->label(__('bots.actions.restore'))
                     ->button()
-                    ->action(function () use ($bot): void {
-                        app(BotManager::class)->restore($bot);
-
-                        Notification::make()->success()->title(__('bots.notifications.restored'))->send();
-                    }),
+                    // A notification is sent to the browser as data, so a closure here would be dropped. It raises an event.
+                    ->dispatch('restore-bot', ['bot' => $bot->id])
+                    ->close(),
             ])
             ->persistent()
             ->send();
+    }
+
+    #[On('restore-bot')]
+    public function restoreBot(int $bot): void
+    {
+        $trashed = Bot::onlyTrashed()->find($bot);
+
+        if ($trashed === null) {
+            return;
+        }
+
+        app(BotManager::class)->restore($trashed);
+
+        Notification::make()->success()->title(__('bots.notifications.restored'))->send();
+
+        $this->redirect(BotResource::getUrl('view', ['record' => $trashed]));
     }
 }
