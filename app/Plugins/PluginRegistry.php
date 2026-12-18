@@ -30,7 +30,29 @@ final class PluginRegistry
      */
     public function manifests(): array
     {
-        return Cache::rememberForever(self::CACHE_KEY, fn (): array => $this->scan());
+        // The cache holds plain arrays. Cache stores refuse to unserialize objects (cache.serializable_classes is false),
+        // so a cached PluginManifest would come back as __PHP_Incomplete_Class from Redis.
+        $stored = Cache::rememberForever(self::CACHE_KEY, fn (): array => array_map(
+            fn (PluginManifest $manifest): array => $manifest->toArray(),
+            $this->scan(),
+        ));
+
+        $manifests = [];
+
+        foreach (is_array($stored) ? $stored : [] as $slug => $data) {
+            $manifest = is_array($data) ? PluginManifest::fromArray($data) : null;
+
+            if ($manifest === null) {
+                // An entry written in another shape, such as by an older version. Read the folders again.
+                Cache::forget(self::CACHE_KEY);
+
+                return $this->scan();
+            }
+
+            $manifests[(string) $slug] = $manifest;
+        }
+
+        return $manifests;
     }
 
     public function manifest(string $slug): ?PluginManifest

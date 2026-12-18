@@ -30,6 +30,74 @@ final readonly class PluginManifest
         public bool $defaultEnabled = false,
     ) {}
 
+    /**
+     * The manifest as plain values, for the cache.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return [
+            'slug' => $this->slug,
+            'name' => $this->name,
+            'description' => $this->description,
+            'version' => $this->version,
+            'requires' => $this->requires,
+            'namespace' => $this->namespace,
+            'main' => $this->main,
+            'path' => $this->path,
+            'commands' => $this->commands,
+            'default_enabled' => $this->defaultEnabled,
+        ];
+    }
+
+    /**
+     * A manifest from toArray(), or null when the values are not in that shape.
+     *
+     * @param  array<array-key, mixed>  $data
+     */
+    public static function fromArray(array $data): ?self
+    {
+        $slug = $data['slug'] ?? null;
+        $name = $data['name'] ?? null;
+        $description = $data['description'] ?? null;
+        $version = $data['version'] ?? null;
+        $requires = $data['requires'] ?? null;
+        $namespace = $data['namespace'] ?? null;
+        $main = $data['main'] ?? null;
+        $path = $data['path'] ?? null;
+        $commands = $data['commands'] ?? null;
+
+        if (! is_string($slug) || ! is_string($name) || ! is_string($description) || ! is_string($version)
+            || ! is_string($requires) || ! is_string($namespace) || ! is_string($main) || ! is_string($path)
+            || ! is_array($commands)) {
+            return null;
+        }
+
+        $declared = [];
+
+        foreach ($commands as $command => $commandDescription) {
+            if (! is_string($command) || ! is_string($commandDescription)) {
+                return null;
+            }
+
+            $declared[$command] = $commandDescription;
+        }
+
+        return new self(
+            slug: $slug,
+            name: $name,
+            description: $description,
+            version: $version,
+            requires: $requires,
+            namespace: $namespace,
+            main: $main,
+            path: $path,
+            commands: $declared,
+            defaultEnabled: ($data['default_enabled'] ?? false) === true,
+        );
+    }
+
     public function className(): string
     {
         return $this->namespace.$this->main;
