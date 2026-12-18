@@ -1,0 +1,13 @@
+{
+  "name": "معلومات تيك توك",
+  "slug": "tiktok",
+  "description": "يعرض معلومات أي حساب تيك توك عام من اليوزر أو الرابط: الإحصائيات، والتواريخ، والدولة، والتحليل، والخصوصية.",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Tiktok\\",
+  "main": "TiktokPlugin",
+  "commands": {
+    "tiktok": "معلومات حساب تيك توك: أرسل اليوزر أو الرابط بعد الأمر"
+  },
+  "default_enabled": false
+}
