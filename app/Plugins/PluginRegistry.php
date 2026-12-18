@@ -32,25 +32,15 @@ final class PluginRegistry
     {
         // The cache holds plain arrays. Cache stores refuse to unserialize objects (cache.serializable_classes is false),
         // so a cached PluginManifest would come back as __PHP_Incomplete_Class from Redis.
-        $stored = Cache::rememberForever(self::CACHE_KEY, fn (): array => array_map(
-            fn (PluginManifest $manifest): array => $manifest->toArray(),
-            $this->scan(),
-        ));
+        $cached = $this->cachedManifests(Cache::get(self::CACHE_KEY));
 
-        $manifests = [];
-
-        foreach (is_array($stored) ? $stored : [] as $slug => $data) {
-            $manifest = is_array($data) ? PluginManifest::fromArray($data) : null;
-
-            if ($manifest === null) {
-                // An entry written in another shape, such as by an older version. Read the folders again.
-                Cache::forget(self::CACHE_KEY);
-
-                return $this->scan();
-            }
-
-            $manifests[(string) $slug] = $manifest;
+        if ($cached !== null) {
+            return $cached;
         }
+
+        $manifests = $this->scan();
+
+        Cache::forever(self::CACHE_KEY, array_map(fn (PluginManifest $manifest): array => $manifest->toArray(), $manifests));
 
         return $manifests;
     }
@@ -170,6 +160,33 @@ final class PluginRegistry
                 ],
             );
         }
+    }
+
+    /**
+     * The manifests in a cached list, or null when there is none, or when it is in another shape, such as one left
+     * by an older version. Then the folders are read again.
+     *
+     * @return array<string, PluginManifest>|null
+     */
+    private function cachedManifests(mixed $stored): ?array
+    {
+        if (! is_array($stored)) {
+            return null;
+        }
+
+        $manifests = [];
+
+        foreach ($stored as $slug => $data) {
+            $manifest = is_array($data) ? PluginManifest::fromArray($data) : null;
+
+            if ($manifest === null) {
+                return null;
+            }
+
+            $manifests[(string) $slug] = $manifest;
+        }
+
+        return $manifests;
     }
 
     /**
