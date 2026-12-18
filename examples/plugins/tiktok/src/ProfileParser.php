@@ -11,6 +11,9 @@ namespace Plugins\Tiktok;
  */
 final class ProfileParser
 {
+    /** TikTok's statusCode values for an account that does not exist (10202) or was banned (10221). */
+    private const MISSING_STATUS_CODES = [10202, 10221];
+
     public function parse(string $html, string $username): Profile
     {
         $universal = $this->script($html, '__UNIVERSAL_DATA_FOR_REHYDRATION__');
@@ -42,8 +45,15 @@ final class ProfileParser
         $user = $detail['userInfo']['user'] ?? null;
 
         if (! is_array($user) || $this->text($user['id'] ?? null) === null) {
-            // statusCode 10202 and 10221 mean the account does not exist or is banned.
-            throw LookupFailed::notFound('statusCode '.$this->text($detail['statusCode'] ?? null));
+            $status = $this->number($detail['statusCode'] ?? null);
+
+            // Only these codes say the account does not exist or was banned. TikTok also sends a page with no user and
+            // another code, or none, when it holds the data back from a request: that is a block, not a missing account.
+            if (in_array($status, self::MISSING_STATUS_CODES, true)) {
+                throw LookupFailed::notFound('statusCode '.$status);
+            }
+
+            throw LookupFailed::blocked('No user in the page, statusCode '.var_export($status, true));
         }
 
         $stats = is_array($detail['userInfo']['stats'] ?? null) ? $detail['userInfo']['stats'] : [];

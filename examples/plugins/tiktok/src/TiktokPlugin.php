@@ -5,6 +5,7 @@ namespace Plugins\Tiktok;
 use App\Plugins\Contracts\BotPlugin;
 use App\Plugins\Contracts\HasFreeText;
 use App\Plugins\PluginContext;
+use Illuminate\Support\Facades\Log;
 use SergiX44\Nutgram\Nutgram;
 use SergiX44\Nutgram\Telegram\Types\Internal\InputFile;
 use SergiX44\Nutgram\Telegram\Types\Keyboard\InlineKeyboardButton;
@@ -166,7 +167,14 @@ final class TiktokPlugin implements BotPlugin, HasFreeText
         try {
             $profile = (new ProfileFetcher)->fetch($username);
         } catch (LookupFailed $e) {
-            $context->log('TikTok lookup failed', ['username' => $username, 'reason' => $e->reason, 'detail' => $e->getMessage()]);
+            // A warning, not $context->log(), which writes at info level: production logs usually start at warning.
+            Log::warning('TikTok lookup failed', [
+                'bot_id' => $context->bot()->id,
+                'plugin' => $context->plugin(),
+                'username' => $username,
+                'reason' => $e->reason,
+                'detail' => $e->getMessage(),
+            ]);
 
             if ($e->reason === LookupFailed::NOT_FOUND) {
                 $context->put('missing:'.$username, true, self::MISSING_SECONDS);

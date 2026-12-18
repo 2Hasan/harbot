@@ -99,6 +99,17 @@ it('reports a missing account and a page without data differently', function () 
         ->and($reason('captcha'))->toBe(LookupFailed::BLOCKED);
 });
 
+it('takes a page with no user and no missing-account code for a block, not a missing account', function () {
+    try {
+        (new ProfileParser)->parse(tiktokFixture('empty'), 'dx10hd');
+        $reason = 'none';
+    } catch (LookupFailed $e) {
+        $reason = $e->reason;
+    }
+
+    expect($reason)->toBe(LookupFailed::BLOCKED);
+});
+
 it('builds the main card, with the bio escaped for Telegram HTML', function () {
     $card = (new ProfileCard('Asia/Bahrain', TIKTOK_NOW))->main(tiktokProfile());
 
