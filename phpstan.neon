@@ -12,6 +12,9 @@ parameters:
         - database
         - routes
         - tests
+    # Plugin classes are loaded by the plugin registry, not Composer. The TikTok plugin's unit tests use them directly.
+    scanDirectories:
+        - examples/plugins
     excludePaths:
         # Deliberately broken PHP, used by the verifier tests (phase 4).
         - tests/Fixtures/plugins/badsyntax
