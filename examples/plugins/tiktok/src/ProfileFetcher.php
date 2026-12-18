@@ -14,12 +14,14 @@ final class ProfileFetcher
 {
     private const TIMEOUT = 10;
 
+    private const RETRY_DELAY_MICROSECONDS = 1_500_000;
+
     /** A profile picture larger than this is not sent. Telegram's own limit for a photo is 10 MB. */
     private const MAX_PICTURE_BYTES = 5 * 1024 * 1024;
 
     private const HEADERS = [
         'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        'Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept' => '*/*',
         'Accept-Language' => 'ar,en;q=0.8',
     ];
 
@@ -29,6 +31,25 @@ final class ProfileFetcher
      * @throws LookupFailed
      */
     public function fetch(string $username): Profile
+    {
+        try {
+            return $this->fetchOnce($username);
+        } catch (LookupFailed $e) {
+            if ($e->reason !== LookupFailed::BLOCKED) {
+                throw $e;
+            }
+        }
+
+        // TikTok sometimes sends a page without the data once, and the full page on the next request.
+        usleep(self::RETRY_DELAY_MICROSECONDS);
+
+        return $this->fetchOnce($username);
+    }
+
+    /**
+     * @throws LookupFailed
+     */
+    private function fetchOnce(string $username): Profile
     {
         try {
             $response = Http::withHeaders(self::HEADERS)
