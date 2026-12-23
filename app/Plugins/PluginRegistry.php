@@ -14,8 +14,7 @@ use Illuminate\Support\Facades\Log;
  */
 final class PluginRegistry
 {
-    // Version 2 holds plain arrays. Version 1 held objects, which the cache can no longer read back.
-    private const CACHE_KEY = 'plugins.manifests.v2';
+    private const CACHE_KEY = 'plugins.manifests';
 
     /** Where plugin:build writes its packages. It sits beside the plugins, and it is not one. */
     private const BUILDS_FOLDER = 'builds';
@@ -31,14 +30,19 @@ final class PluginRegistry
      */
     public function manifests(): array
     {
-        // Plain arrays, not objects: the cache unserializes no PHP classes, so an object would come back broken and stop
-        // every request from booting (config/cache.php, serializable_classes).
-        $cached = Cache::rememberForever(self::CACHE_KEY, fn (): array => array_map(
-            fn (PluginManifest $manifest): array => $manifest->toArray(),
-            $this->scan(),
-        ));
+        // The cache holds plain arrays. Cache stores refuse to unserialize objects (cache.serializable_classes is false),
+        // so a cached PluginManifest would come back as __PHP_Incomplete_Class from Redis.
+        $cached = $this->cachedManifests(Cache::get(self::CACHE_KEY));
 
-        return array_map(fn (array $data): PluginManifest => PluginManifest::fromArray($data), $cached);
+        if ($cached !== null) {
+            return $cached;
+        }
+
+        $manifests = $this->scan();
+
+        Cache::forever(self::CACHE_KEY, array_map(fn (PluginManifest $manifest): array => $manifest->toArray(), $manifests));
+
+        return $manifests;
     }
 
     public function manifest(string $slug): ?PluginManifest
@@ -156,6 +160,33 @@ final class PluginRegistry
                 ],
             );
         }
+    }
+
+    /**
+     * The manifests in a cached list, or null when there is none, or when it is in another shape, such as one left
+     * by an older version. Then the folders are read again.
+     *
+     * @return array<string, PluginManifest>|null
+     */
+    private function cachedManifests(mixed $stored): ?array
+    {
+        if (! is_array($stored)) {
+            return null;
+        }
+
+        $manifests = [];
+
+        foreach ($stored as $slug => $data) {
+            $manifest = is_array($data) ? PluginManifest::fromArray($data) : null;
+
+            if ($manifest === null) {
+                return null;
+            }
+
+            $manifests[(string) $slug] = $manifest;
+        }
+
+        return $manifests;
     }
 
     /**

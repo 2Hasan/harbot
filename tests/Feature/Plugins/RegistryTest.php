@@ -4,6 +4,7 @@ use App\Models\Plugin;
 use App\Plugins\PluginException;
 use App\Plugins\PluginManifest;
 use App\Plugins\PluginRegistry;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -64,6 +65,34 @@ it('loads the plugin class through its autoloader', function () {
     assert($manifest instanceof PluginManifest);
 
     expect(app(PluginRegistry::class)->instantiate($manifest)::class)->toBe('Plugins\\Example\\ExamplePlugin');
+});
+
+it('caches the manifests as plain values, which a store that refuses objects reads back whole', function () {
+    usePlugins(['example']);
+
+    $manifest = app(PluginRegistry::class)->manifest('example');
+    $stored = Cache::get('plugins.manifests');
+
+    // Redis unserializes with cache.serializable_classes = false: an object would come back as __PHP_Incomplete_Class.
+    expect(unserialize(serialize($stored), ['allowed_classes' => false]))->toBe($stored)
+        ->and(app(PluginRegistry::class)->manifest('example'))->toEqual($manifest);
+});
+
+it('reads the folders again when the cached list is in another shape', function () {
+    usePlugins(['example']);
+    Cache::forever('plugins.manifests', ['example' => 'left by an older version']);
+
+    expect(app(PluginRegistry::class)->manifest('example')?->name)->toBe('مثال');
+});
+
+it('turns a manifest into plain values and back unchanged', function () {
+    usePlugins(['example']);
+
+    $manifest = app(PluginRegistry::class)->manifest('example');
+    assert($manifest instanceof PluginManifest);
+
+    expect(PluginManifest::fromArray($manifest->toArray()))->toEqual($manifest)
+        ->and(PluginManifest::fromArray(['slug' => 'x']))->toBeNull();
 });
 
 it('keeps the plugins table in step with the folder', function () {
@@ -127,19 +156,4 @@ it('does not take the folder of built packages for a broken plugin', function ()
 
     expect($registry->manifests())->toBe([]);
     $log->shouldNotHaveReceived('warning');
-});
-
-it('reads the plugin list back from a cache that unserializes no classes', function () {
-    // The test cache keeps values in memory. A real store serializes them, and must give back working manifests.
-    config(['cache.default' => 'file', 'cache.serializable_classes' => false]);
-    usePlugins(['example']);
-
-    $registry = app(PluginRegistry::class);
-    $registry->forget();
-    $registry->manifests();
-
-    expect($registry->manifest('example'))->toBeInstanceOf(PluginManifest::class)
-        ->and($registry->manifest('example')?->commands)->toHaveKey('ping');
-
-    $registry->forget();
 });
