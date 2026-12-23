@@ -1,0 +1,10 @@
+{
+  "name": "إعدادات خاطئة",
+  "slug": "badsettings",
+  "description": "إضافة تعلن حقل إعدادات بنوع غير معروف",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Badsettings\\",
+  "main": "BadsettingsPlugin",
+  "commands": {}
+}

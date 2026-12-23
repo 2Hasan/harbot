@@ -35,6 +35,8 @@ The `sail` shell script does not run under Git Bash on Windows, so these command
 
 3. Open `http://localhost/install` and finish the installation: the interface language, the default time zone for new bots, and the owner account. The installer stays open until the owner account exists.
 
+   `docker compose up -d` also starts Horizon, which runs the queued jobs, and the scheduler. After changing PHP code, run `docker compose restart horizon`, since a worker keeps the code it started with.
+
    A local machine has no public address, so Telegram cannot reach a webhook there. To let a bot answer anyway, set `COMPOSE_PROFILES=polling` and `POLL_BOT` (the bot's Telegram id) in `.env`, then run `docker compose up -d`. While editing code, also set `OPCACHE_REVALIDATE_SECONDS=0`, so each change shows at once.
 
    The same owner account can be created in the terminal instead. The command asks for the name, email, and password:

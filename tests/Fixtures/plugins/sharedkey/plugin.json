@@ -1,0 +1,12 @@
+{
+  "name": "مفتاح مشترك",
+  "slug": "sharedkey",
+  "description": "إضافة لها مفتاح API مشترك بين البوتات، وخيار، وفحص للمفتاح قبل الحفظ",
+  "version": "1.0.0",
+  "requires": "^1.0",
+  "namespace": "Plugins\\Sharedkey\\",
+  "main": "SharedkeyPlugin",
+  "commands": {
+    "lookup": "يستخدم المفتاح المشترك"
+  }
+}

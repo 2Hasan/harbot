@@ -31,6 +31,9 @@ return [
         'rollback_failed' => 'The plugin migrations could not be rolled back, because the migration file :name is missing.',
         'broken' => 'The plugin is disabled: :reason',
         'needs_setup' => 'It cannot be enabled before the required settings are filled in: :fields.',
+        'needs_shared_setup' => 'Fill in :fields on the plugin page first. Those settings apply to every bot.',
+        'settings_rejected' => 'The plugin did not accept these settings.',
+        'settings_check_failed' => 'The plugin could not check the settings. Try again in a moment.',
         'command_limit' => 'It cannot be enabled: the bot would exceed the limit of :limit commands in the Telegram menu.',
         'no_free_text' => 'This plugin does not receive free-text messages.',
     ],
@@ -39,6 +42,7 @@ return [
         'installed' => 'Installed',
         'broken' => 'Stopped by an error',
         'removed' => 'Uninstalled',
+        'needs_setup' => 'Needs setup',
     ],
 
     'panel' => [
@@ -70,9 +74,15 @@ return [
         'readme' => 'Description',
         'bots_title' => 'Bots',
         'save' => 'Save',
-        'secret_help' => 'Leave it empty to keep the current value.',
-        'free_text_on' => 'Receives free-text messages',
-        'free_text_off' => 'Does not receive free-text messages',
+        'shared_settings' => 'Settings for all bots',
+        'shared_settings_help' => 'These apply to every bot the plugin runs on. Settings for a single bot are on that bot\'s page.',
+        'settings_of' => 'Settings: :name',
+        'secret_saved' => 'A value is saved. Leave this empty to keep it.',
+        'secret_new' => 'Stored encrypted, and never shown again.',
+        'clear_secret' => 'Remove the saved value of :field',
+        'details' => 'Details',
+        'commands' => 'Commands',
+        'no_settings' => 'None',
     ],
 
     'notifications' => [

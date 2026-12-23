@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Plugins\Contracts\HasSettings;
 use App\Plugins\PluginManifest;
 use App\Plugins\PluginRegistry;
+use App\Plugins\SettingField;
 use Illuminate\Console\Command;
 use RuntimeException;
 use Throwable;
@@ -38,6 +40,11 @@ class PluginVerify extends Command
 
             if ($declared !== $expected) {
                 throw new RuntimeException('commands() does not match the commands in plugin.json.');
+            }
+
+            // A bad settings field would break the form on every bot page, so the install is refused with the reason.
+            if ($plugin instanceof HasSettings) {
+                SettingField::listFrom($plugin->settings(), strict: true);
             }
         } catch (Throwable $e) {
             fwrite(STDERR, $e->getMessage()."\n");

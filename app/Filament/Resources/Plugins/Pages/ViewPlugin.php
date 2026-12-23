@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Plugins\Pages;
 
 use App\Filament\Charts\PluginUsageChart;
+use App\Filament\Plugins\PluginActions;
 use App\Filament\Plugins\PluginTasksWidget;
 use App\Filament\Resources\Plugins\PluginResource;
 use App\Models\Plugin;
@@ -18,6 +19,17 @@ class ViewPlugin extends ViewRecord
     public function getTitle(): string|Htmlable
     {
         return $this->getRecordTitle();
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    protected function getHeaderActions(): array
+    {
+        return [
+            PluginActions::sharedSettings(),
+            PluginActions::uninstall(backToList: true),
+        ];
     }
 
     /**

@@ -203,9 +203,7 @@ final class HealthChecks
                 $key = 'webhook:'.$bot->id;
                 $label = __('insight.health.checks.webhook', ['bot' => $bot->name]);
 
-                $lastError = $bot->webhook_last_error_at === null ? null : CarbonImmutable::parse((string) $bot->webhook_last_error_at);
-
-                if ($lastError !== null && $lastError->isAfter(now()->subDay())) {
+                if ($bot->hasRecentError()) {
                     return new HealthCheck($key, $label, HealthStatus::Fail, __('insight.health.details.webhook_error', [
                         'error' => mb_substr((string) $bot->webhook_last_error, 0, 200),
                     ]));

@@ -7,9 +7,11 @@ use App\Models\PluginAssignment;
 use App\Plugins\PackageException;
 use App\Plugins\PluginInstaller;
 use App\Plugins\PluginRegistry;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Tests\Support\FakeTelegram;
 use Tests\Support\PackageZip;
 use Tests\TestCase;
 
@@ -150,4 +152,17 @@ function installOutcome(string $zip, bool $update = false): ?string
     }
 
     return null;
+}
+
+/**
+ * The answer Telegram gives to a sendMessage to the owner's private chat.
+ */
+function alertsSent(int $owner, int $messageId): Response
+{
+    return FakeTelegram::ok([
+        'message_id' => $messageId,
+        'date' => 1765000000,
+        'chat' => ['id' => $owner, 'type' => 'private', 'first_name' => 'Owner'],
+        'text' => 'ok',
+    ]);
 }

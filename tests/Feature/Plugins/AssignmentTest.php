@@ -6,6 +6,7 @@ use App\Models\PluginAssignment;
 use App\Plugins\PackageException;
 use App\Plugins\PluginAssignments;
 use App\Plugins\PluginRegistry;
+use App\Plugins\PluginSettings;
 use Tests\Support\FakeTelegram;
 use Tests\Support\Updates;
 
@@ -107,7 +108,7 @@ it('stores a secret encrypted, and reads it back decrypted', function () {
     $bot = makeBot();
     app(PluginAssignments::class)->ensureFor($bot);
 
-    app(PluginAssignments::class)->saveSettings($bot, assignmentPlugin('settingsplug'), [
+    app(PluginSettings::class)->saveForBot($bot, assignmentPlugin('settingsplug'), [
         'api_key' => 'secret-value-123',
         'greeting' => 'مرحبا',
     ]);
@@ -120,8 +121,8 @@ it('stores a secret encrypted, and reads it back decrypted', function () {
         ->settings, JSON_THROW_ON_ERROR);
 
     expect($raw)->not->toContain('secret-value-123')
-        ->and(app(PluginAssignments::class)->setting($bot, 'settingsplug', 'api_key'))->toBe('secret-value-123')
-        ->and(app(PluginAssignments::class)->setting($bot, 'settingsplug', 'greeting'))->toBe('مرحبا');
+        ->and(app(PluginSettings::class)->value($bot, 'settingsplug', 'api_key'))->toBe('secret-value-123')
+        ->and(app(PluginSettings::class)->value($bot, 'settingsplug', 'greeting'))->toBe('مرحبا');
 });
 
 it('keeps a stored secret when the form is saved with it left empty', function () {
@@ -129,10 +130,10 @@ it('keeps a stored secret when the form is saved with it left empty', function (
     app(PluginAssignments::class)->ensureFor($bot);
     $plugin = assignmentPlugin('settingsplug');
 
-    app(PluginAssignments::class)->saveSettings($bot, $plugin, ['api_key' => 'first-secret']);
-    app(PluginAssignments::class)->saveSettings($bot, $plugin, ['api_key' => '', 'greeting' => 'أهلاً بك']);
+    app(PluginSettings::class)->saveForBot($bot, $plugin, ['api_key' => 'first-secret']);
+    app(PluginSettings::class)->saveForBot($bot, $plugin, ['api_key' => '', 'greeting' => 'أهلاً بك']);
 
-    expect(app(PluginAssignments::class)->setting($bot, 'settingsplug', 'api_key'))->toBe('first-secret');
+    expect(app(PluginSettings::class)->value($bot, 'settingsplug', 'api_key'))->toBe('first-secret');
 });
 
 it('enables a plugin once its required setting is filled, and sets the bot command menu', function () {
@@ -140,7 +141,7 @@ it('enables a plugin once its required setting is filled, and sets the bot comma
     app(PluginAssignments::class)->ensureFor($bot);
     $plugin = assignmentPlugin('settingsplug');
 
-    app(PluginAssignments::class)->saveSettings($bot, $plugin, ['api_key' => 'k-1']);
+    app(PluginSettings::class)->saveForBot($bot, $plugin, ['api_key' => 'k-1']);
 
     $fake = FakeTelegram::install([FakeTelegram::ok(true)]);
 
@@ -159,7 +160,7 @@ it('answers an enabled plugin command with the greeting set for that bot', funct
     $bot = makeBot();
     app(PluginAssignments::class)->ensureFor($bot);
     $plugin = assignmentPlugin('settingsplug');
-    app(PluginAssignments::class)->saveSettings($bot, $plugin, ['api_key' => 'k-1', 'greeting' => 'مرحباً بك']);
+    app(PluginSettings::class)->saveForBot($bot, $plugin, ['api_key' => 'k-1', 'greeting' => 'مرحباً بك']);
     app(PluginAssignments::class)->enable($bot, $plugin);
 
     $chat = random_int(100000, 999999);

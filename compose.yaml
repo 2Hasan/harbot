@@ -49,6 +49,37 @@ services:
         depends_on:
             - pgsql
             - redis
+    # Runs the queued jobs: broadcasts, exports, alerts, and plugin tasks (§6). Without it they wait and never run.
+    # A worker keeps the code it started with: after changing PHP code, run docker compose restart horizon.
+    horizon:
+        image: sail-8.5/app
+        restart: unless-stopped
+        command: 'php artisan horizon'
+        environment:
+            WWWUSER: '${WWWUSER}'
+            LARAVEL_SAIL: 1
+        volumes:
+            - '.:/var/www/html'
+        networks:
+            - sail
+        depends_on:
+            - pgsql
+            - redis
+    # Runs the scheduler every minute: backups, the message prune, scheduled broadcasts, plugin tasks, and the checks.
+    scheduler:
+        image: sail-8.5/app
+        restart: unless-stopped
+        command: 'php artisan schedule:work'
+        environment:
+            WWWUSER: '${WWWUSER}'
+            LARAVEL_SAIL: 1
+        volumes:
+            - '.:/var/www/html'
+        networks:
+            - sail
+        depends_on:
+            - pgsql
+            - redis
     pgsql:
         restart: unless-stopped
         image: 'postgres:19-alpine'

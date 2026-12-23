@@ -34,7 +34,7 @@ it('installs a valid plugin and records it in the audit log', function () {
 
     expect($plugin->slug)->toBe('example')
         ->and($plugin->status)->toBe('installed')
-        ->and($plugin->version)->toBe('1.0.0')
+        ->and($plugin->version)->toBe('1.1.0')
         ->and(is_dir(installedFolder('example')))->toBeTrue()
         ->and(app(PluginRegistry::class)->manifest('example'))->not->toBeNull()
         ->and(DB::table('audit_logs')->where('action', 'plugin.installed')->exists())->toBeTrue();

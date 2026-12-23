@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Bots\RelationManagers;
 
+use App\Filament\Plugins\SettingsForm;
 use App\Models\Bot;
 use App\Models\Plugin;
 use App\Models\PluginAssignment;
 use App\Plugins\PackageException;
 use App\Plugins\PluginAssignments;
+use App\Plugins\PluginSettings;
+use App\Plugins\SettingField;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -52,7 +55,10 @@ class PluginsRelationManager extends RelationManager
                     ->color(fn (Plugin $record): string => $this->isReady($record) ? 'success' : 'warning'),
                 TextColumn::make('free_text')
                     ->label(__('plugins.panel.free_text'))
-                    ->state(fn (Plugin $record): string => $this->assignment($record)->free_text ? __('plugins.panel.free_text_on') : __('plugins.panel.free_text_off')),
+                    ->state(fn (Plugin $record): string => $this->assignment($record)->free_text ? __('plugins.panel.on') : __('plugins.panel.off'))
+                    ->badge()
+                    ->extraAttributes(['class' => 'hb-status'])
+                    ->color(fn (Plugin $record): string => $this->assignment($record)->free_text ? 'success' : 'gray'),
             ])
             ->recordActions([
                 Action::make('toggle')
@@ -70,13 +76,12 @@ class PluginsRelationManager extends RelationManager
                     }),
                 Action::make('settings')
                     ->label(__('plugins.panel.settings'))
-                    ->schema(fn (Plugin $record): array => $this->settingsSchema($record))
-                    ->fillForm(fn (Plugin $record): array => $this->settingValues($record))
-                    ->action(function (Plugin $record, array $data): void {
-                        $this->perform(
-                            fn () => app(PluginAssignments::class)->saveSettings($this->bot(), $record, $data),
-                            __('plugins.notifications.settings_saved'),
-                        );
+                    ->visible(fn (Plugin $record): bool => $this->botFields($record) !== [])
+                    ->modalHeading(fn (Plugin $record): string => __('plugins.panel.settings_of', ['name' => $record->name]))
+                    ->schema(fn (Plugin $record): array => SettingsForm::components($this->botFields($record), $this->assignment($record)->settings ?? []))
+                    ->fillForm(fn (Plugin $record): array => app(PluginSettings::class)->formValues($this->botFields($record), $this->assignment($record)->settings ?? []))
+                    ->action(function (Plugin $record, array $data, Action $action): void {
+                        SettingsForm::save(fn () => app(PluginSettings::class)->saveForBot($this->bot(), $record, $data), $action);
                     }),
                 Action::make('free_text')
                     ->label(__('plugins.panel.free_text'))
@@ -137,60 +142,17 @@ class PluginsRelationManager extends RelationManager
      */
     private function isReady(Plugin $record): bool
     {
-        $stored = $this->assignment($record)->settings ?? [];
-
-        return app(PluginAssignments::class)->missingRequired($record->slug, $stored) === [];
+        return app(PluginSettings::class)->missing($record, $this->assignment($record)) === [];
     }
 
     /**
-     * @return array<int, mixed>
-     */
-    private function settingsSchema(Plugin $record): array
-    {
-        $components = [];
-
-        foreach (app(PluginAssignments::class)->fieldsOf($record->slug) as $field) {
-            $key = is_string($field['key'] ?? null) ? $field['key'] : '';
-
-            if ($key === '') {
-                continue;
-            }
-
-            $label = is_string($field['label'] ?? null) ? $field['label'] : $key;
-            $secret = ($field['secret'] ?? false) === true;
-            $required = ($field['required'] ?? false) === true && ! $secret;
-
-            $components[] = match ($field['type'] ?? 'text') {
-                'bool' => Toggle::make($key)->label($label),
-                'number' => TextInput::make($key)->label($label)->numeric()->required($required),
-                default => $secret
-                    ? TextInput::make($key)->label($label)->password()->revealable()->helperText(__('plugins.panel.secret_help'))
-                    : TextInput::make($key)->label($label)->required($required),
-            };
-        }
-
-        return $components;
-    }
-
-    /**
-     * The current non-secret values, for the settings form.
+     * The fields set on this page. The shared ones are on the plugin's page.
      *
-     * @return array<string, mixed>
+     * @return list<SettingField>
      */
-    private function settingValues(Plugin $record): array
+    private function botFields(Plugin $record): array
     {
-        $stored = $this->assignment($record)->settings ?? [];
-        $secrets = is_array($stored['__secret_keys'] ?? null) ? $stored['__secret_keys'] : [];
-        $values = [];
-
-        foreach ($stored as $key => $value) {
-            // Secrets stay encrypted and are never shown in the form (§4).
-            if (! str_starts_with((string) $key, '__') && ! in_array($key, $secrets, true)) {
-                $values[$key] = $value;
-            }
-        }
-
-        return $values;
+        return app(PluginSettings::class)->fieldsFor($record->slug, SettingField::SCOPE_BOT);
     }
 
     /**

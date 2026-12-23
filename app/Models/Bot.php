@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Design\BotMark;
 use App\Enums\BotStatus;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -143,6 +144,16 @@ class Bot extends Model
     /**
      * The profile photo when the bot has one, otherwise its generated mark (§3, §12).
      */
+    /**
+     * Whether Telegram reported a problem with this bot in the last day: a webhook error, or a token it no longer
+     * accepts (§6). The health page and the navigation both show it.
+     */
+    public function hasRecentError(): bool
+    {
+        return $this->webhook_last_error_at !== null
+            && CarbonImmutable::parse((string) $this->webhook_last_error_at)->isAfter(now()->subDay());
+    }
+
     public function photoUrl(): string
     {
         return $this->photo_path !== null

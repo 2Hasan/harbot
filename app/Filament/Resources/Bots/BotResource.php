@@ -103,6 +103,7 @@ class BotResource extends Resource
 
         foreach (Bot::query()->orderBy('name')->limit(self::NAVIGATION_LIMIT)->get() as $index => $bot) {
             [$state, $color] = match (true) {
+                $bot->status === BotStatus::Active && $bot->hasRecentError() => [__('bots.status.error'), 'danger'],
                 $bot->in_maintenance => [__('bots.status.maintenance'), 'warning'],
                 $bot->status === BotStatus::Active => [$bot->status->label(), 'success'],
                 default => [$bot->status->label(), 'gray'],

@@ -14,9 +14,17 @@ use RuntimeException;
  */
 class TelegramApiException extends RuntimeException
 {
+    /**
+     * @param  bool  $tokenRejected  Telegram no longer accepts the token: it was revoked or replaced in BotFather.
+     */
+    public function __construct(string $message, public readonly bool $tokenRejected = false)
+    {
+        parent::__construct($message);
+    }
+
     public static function invalidToken(): self
     {
-        return new self(__('telegram.errors.invalid_token'));
+        return new self(__('telegram.errors.invalid_token'), tokenRejected: true);
     }
 
     public static function unreachable(): self

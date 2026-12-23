@@ -1,8 +1,8 @@
 {
   "name": "مثال",
   "slug": "example",
-  "description": "إضافة تجريبية: أوامر، وزر، ومحادثة، ورسائل حرة، و/start مع رمز",
-  "version": "1.0.0",
+  "description": "إضافة تجريبية: أوامر، وزر، ومحادثة، ورسائل حرة، و/start مع رمز، وإعدادات",
+  "version": "1.1.0",
   "requires": "^1.0",
   "namespace": "Plugins\\Example\\",
   "main": "ExamplePlugin",

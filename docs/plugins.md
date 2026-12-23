@@ -74,9 +74,67 @@ A plugin that implements `HasStartPayload` receives `/start {slug}_{payload}`. T
 
 ## Settings
 
-A plugin that implements `HasSettings` declares `settings()`: a list of fields with `key`, `type`, an Arabic `label`, `required`, `secret`, and `default`. The panel shows the form on the bot page. Read a value with `$context->setting('key')`. Secrets are encrypted and are never shown back in a form.
+A plugin that implements `HasSettings` declares `settings()`: a list of fields, each a plain array.
 
-A bot cannot enable the plugin while a required setting is empty.
+| Key | Meaning |
+|---|---|
+| `key` | Lowercase letters, digits, and underscores, starting with a letter. Unique within the plugin. |
+| `type` | `text` (the default), `textarea`, `number`, `bool`, `select`, or `url`. |
+| `label` | A string, or one string per language: `['en' => 'API key', 'ar' => 'مفتاح الخدمة']`. The panel shows the owner's language, then English. |
+| `help`, `placeholder` | Optional. A string, or one string per language. |
+| `required` | `true` keeps the plugin off on a bot until the field has a value. A `default` counts as a value. |
+| `secret` | `true` for an API key, a token, or a password. Only a `text` field can be secret. It is stored encrypted, never shown again, and never logged. |
+| `default` | The value read while nothing is saved. |
+| `options` | For `select`: each value with its label, for example `['eu' => 'Europe', 'us' => ['en' => 'United States', 'ar' => 'الولايات المتحدة']]`. |
+| `scope` | `bot` (the default): set on each bot's page. `plugin`: set once on the plugin's page and shared by every bot. |
+
+An API key for an outside service is usually the same for every bot, so declare it with `'scope' => 'plugin'` and `'secret' => true`:
+
+```php
+public function settings(): array
+{
+    return [
+        [
+            'key' => 'api_key',
+            'type' => 'text',
+            'label' => ['en' => 'API key', 'ar' => 'مفتاح الخدمة'],
+            'help' => ['en' => 'From your account page at the service.', 'ar' => 'من صفحة حسابك في الخدمة.'],
+            'required' => true,
+            'secret' => true,
+            'scope' => 'plugin',
+        ],
+        [
+            'key' => 'reply_language',
+            'type' => 'select',
+            'label' => ['en' => 'Reply language', 'ar' => 'لغة الرد'],
+            'options' => ['ar' => 'العربية', 'en' => 'English'],
+            'default' => 'ar',
+        ],
+    ];
+}
+```
+
+Read a value with `$context->setting('api_key')`. It returns the bot's value or the shared one, with a secret decrypted. While nothing is saved, it returns the second argument, then the field's `default`.
+
+A secret left empty in the form keeps the saved value. An optional secret has a box under it that removes the saved value.
+
+A bot cannot enable the plugin while a required field is empty. Until then, the plugin list and the bot page show "Needs setup", and enabling it says which fields to fill and where.
+
+### Checking the values
+
+Implement `ValidatesSettings` to check the values before they are saved, for example by calling the service with the new key:
+
+```php
+public function validateSettings(array $values, ?Bot $bot): array
+{
+    // Call the service with $values['api_key'], then:
+    return $accepted ? [] : ['api_key' => 'The service did not accept this key.'];
+}
+```
+
+Return a message for each wrong field, keyed by the field's key. While any message is returned, nothing is saved and the form stays open with the messages. `$values` holds every setting as it would be after the save, with secrets decrypted. `$bot` is the bot whose page the form is on, or `null` on the plugin's page. An exception counts as a refusal. It is logged, with the secret values masked.
+
+`plugin:verify` checks the declaration, so a package with an unknown type, a repeated key, or a `select` without options is refused, with the reason.
 
 ## Scheduled tasks
 

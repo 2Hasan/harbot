@@ -21,6 +21,7 @@ return [
         'active' => 'نشط',
         'paused' => 'متوقف',
         'maintenance' => 'صيانة',
+        'error' => 'خطأ',
     ],
 
     'fields' => [

@@ -5,7 +5,6 @@ use App\Enums\BotStatus;
 use App\Models\Bot;
 use App\Operations\Alerts;
 use App\Operations\OperatorSettings;
-use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
@@ -23,19 +22,6 @@ function alertsConfigure(int $owner, ?BotStatus $status = null): Bot
     app(OperatorSettings::class)->setOwnerTelegramId($owner);
 
     return $bot;
-}
-
-/**
- * The answer Telegram gives to a sendMessage to the owner's private chat.
- */
-function alertsSent(int $owner, int $messageId): Response
-{
-    return FakeTelegram::ok([
-        'message_id' => $messageId,
-        'date' => 1765000000,
-        'chat' => ['id' => $owner, 'type' => 'private', 'first_name' => 'Owner'],
-        'text' => 'ok',
-    ]);
 }
 
 it('sends an alert to the owner through the alerts bot', function () {

@@ -118,3 +118,19 @@ it('shows western digits and a readable date on the Arabic bot page', function (
         ->assertDontSee('١٢')
         ->assertSee('5 ديسمبر 2026 16:59');
 });
+
+it('marks a bot in the navigation when Telegram refused it in the last day', function () {
+    $this->actingAs(User::factory()->create());
+    makeBot(['name' => 'Refused bot', 'webhook_last_error' => 'The token is not valid.', 'webhook_last_error_at' => now()->subHour()]);
+    makeBot(['name' => 'Old error bot', 'webhook_last_error' => 'Old', 'webhook_last_error_at' => now()->subDays(3)]);
+
+    $states = [];
+
+    foreach (BotResource::getNavigationItems() as $item) {
+        $label = $item->getLabel();
+        $states[is_string($label) ? $label : $label->toHtml()] = $item->getBadge();
+    }
+
+    expect($states['Refused bot'])->toBe('خطأ')
+        ->and($states['Old error bot'])->toBe('نشط');
+});

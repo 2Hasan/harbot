@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $description
  * @property string $path
  * @property string $status
+ * @property array<string, mixed>|null $settings
  */
 class Plugin extends Model
 {
@@ -30,7 +31,19 @@ class Plugin extends Model
         'path',
         'status',
         'broken_reason',
+        'settings',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            // The settings shared by every bot (§4). A secret inside is encrypted on its own.
+            'settings' => 'array',
+        ];
+    }
 
     /**
      * The bots this plugin is assigned to, with the assignment's flags (§4, per-bot assignment).

@@ -31,7 +31,11 @@ final class WebhookMonitor
 
         try {
             $this->bots->checkWebhook($bot);
-        } catch (TelegramApiException) {
+        } catch (TelegramApiException $e) {
+            if ($e->tokenRejected) {
+                $this->tokenRejected($bot, $e->getMessage());
+            }
+
             return;
         }
 
@@ -71,5 +75,20 @@ final class WebhookMonitor
     private function label(Bot $bot): string
     {
         return $bot->username !== null ? '@'.$bot->username : $bot->name;
+    }
+
+    /**
+     * Telegram refuses the bot's token, so the bot no longer receives or answers anything. The reason is kept where
+     * the bot page, the bot list, and the health page show the last error, and the owner is told once.
+     */
+    private function tokenRejected(Bot $bot, string $reason): void
+    {
+        $bot->forceFill(['webhook_last_error' => $reason, 'webhook_last_error_at' => now(), 'webhook_checked_at' => now()])->save();
+
+        $link = $this->alerts->link(BotResource::getUrl('view', ['record' => $bot]));
+
+        $this->alerts->grouped(AlertType::Webhook, 'token:'.$bot->id, fn (): string => __('operations.alerts.token_rejected', [
+            'bot' => $this->label($bot),
+        ]).$link);
     }
 }

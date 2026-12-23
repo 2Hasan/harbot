@@ -34,6 +34,7 @@ return [
         'plugin_removed' => 'تمت إزالة الإضافة «:plugin».',
         'webhook_error' => 'أبلغ تيليجرام عن خطأ في الـ webhook للبوت :bot (:count مرة): :error',
         'webhook_pending' => 'عدد التحديثات المنتظرة للبوت :bot ارتفع إلى :count.',
+        'token_rejected' => 'لم يعد تيليجرام يقبل توكن البوت :bot، فتوقف عن الرد. انسخ التوكن الجديد من BotFather واستبدله من صفحة البوت.',
         'failed_job' => 'فشلت مهمة «:job» في طابور «:queue» (:count مرة).',
         'queue_backlog' => 'انتظار طويل في طابور «:queue» بلغ :seconds ثانية.',
         'backup_failed' => 'فشل النسخ الاحتياطي. التفاصيل في سجل الخادم.',

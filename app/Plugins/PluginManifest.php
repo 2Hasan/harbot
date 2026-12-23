@@ -30,6 +30,25 @@ final readonly class PluginManifest
         public bool $defaultEnabled = false,
     ) {}
 
+    /**
+     * The manifest as plain values, for the cache, which unserializes no PHP classes (config/cache.php).
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return get_object_vars($this);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data  As toArray() gave it.
+     */
+    public static function fromArray(array $data): self
+    {
+        /** @var array{slug: string, name: string, description: string, version: string, requires: string, namespace: string, main: string, path: string, commands: array<string, string>, defaultEnabled: bool} $data */
+        return new self(...$data);
+    }
+
     public function className(): string
     {
         return $this->namespace.$this->main;

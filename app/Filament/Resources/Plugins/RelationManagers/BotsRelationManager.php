@@ -9,6 +9,7 @@ use App\Models\Plugin;
 use App\Models\PluginAssignment;
 use App\Plugins\PackageException;
 use App\Plugins\PluginAssignments;
+use App\Plugins\PluginSettings;
 use App\Telegram\Username;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -99,8 +100,6 @@ class BotsRelationManager extends RelationManager
 
     private function isReady(Bot $record): bool
     {
-        $stored = $this->assignment($record)->settings ?? [];
-
-        return app(PluginAssignments::class)->missingRequired($this->plugin()->slug, $stored) === [];
+        return app(PluginSettings::class)->missing($this->plugin(), $this->assignment($record)) === [];
     }
 }

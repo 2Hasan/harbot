@@ -90,3 +90,28 @@ it('stays quiet while the waiting updates are below the threshold', function () 
 
     expect($fake->sentTexts())->toBe([]);
 });
+
+it('tells the owner once when Telegram stops accepting a bot token', function () {
+    $owner = 881009;
+    $alerts = makeBot();
+    $revoked = makeBot();
+    app(OperatorSettings::class)->setAlertsBotId($alerts->id);
+    app(OperatorSettings::class)->setOwnerTelegramId($owner);
+
+    $fake = FakeTelegram::install([
+        FakeTelegram::ok(webhookStatus(0)),
+        FakeTelegram::error(401, 'Unauthorized'),
+        alertsSent($owner, 1),
+        FakeTelegram::ok(webhookStatus(0)),
+        FakeTelegram::error(401, 'Unauthorized'),
+    ]);
+
+    Artisan::call('bot:check-webhooks');
+    Artisan::call('bot:check-webhooks');
+
+    expect($fake->sentTexts())->toHaveCount(1)
+        ->and($fake->sentTexts()[0])->toContain('BotFather')
+        ->and($revoked->refresh()->webhook_last_error)->toBe(__('telegram.errors.invalid_token'))
+        ->and($revoked->webhook_checked_at)->not->toBeNull()
+        ->and($alerts->refresh()->webhook_last_error)->toBeNull();
+});

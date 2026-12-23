@@ -34,6 +34,7 @@ return [
         'plugin_removed' => 'The plugin “:plugin” was removed.',
         'webhook_error' => 'Telegram reported an error in the webhook for the bot :bot (:count times): :error',
         'webhook_pending' => 'The number of pending updates for the bot :bot rose to :count.',
+        'token_rejected' => 'Telegram no longer accepts the token of the bot :bot, so it has stopped answering. Copy the new token from BotFather and replace it on the bot page.',
         'failed_job' => 'The job “:job” failed on the queue “:queue” (:count times).',
         'queue_backlog' => 'A long wait on the queue “:queue” reached :seconds seconds.',
         'backup_failed' => 'The backup failed. Details are in the server log.',

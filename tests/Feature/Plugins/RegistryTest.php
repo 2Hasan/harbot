@@ -71,7 +71,7 @@ it('keeps the plugins table in step with the folder', function () {
 
     app(PluginRegistry::class)->sync();
 
-    expect(Plugin::query()->where('slug', 'example')->value('version'))->toBe('1.0.0');
+    expect(Plugin::query()->where('slug', 'example')->value('version'))->toBe('1.1.0');
 });
 
 it('leaves out a plugin whose folder breaks the rules', function () {
@@ -127,4 +127,19 @@ it('does not take the folder of built packages for a broken plugin', function ()
 
     expect($registry->manifests())->toBe([]);
     $log->shouldNotHaveReceived('warning');
+});
+
+it('reads the plugin list back from a cache that unserializes no classes', function () {
+    // The test cache keeps values in memory. A real store serializes them, and must give back working manifests.
+    config(['cache.default' => 'file', 'cache.serializable_classes' => false]);
+    usePlugins(['example']);
+
+    $registry = app(PluginRegistry::class);
+    $registry->forget();
+    $registry->manifests();
+
+    expect($registry->manifest('example'))->toBeInstanceOf(PluginManifest::class)
+        ->and($registry->manifest('example')?->commands)->toHaveKey('ping');
+
+    $registry->forget();
 });

@@ -21,6 +21,7 @@ return [
         'active' => 'Active',
         'paused' => 'Paused',
         'maintenance' => 'Maintenance',
+        'error' => 'Error',
     ],
 
     'fields' => [

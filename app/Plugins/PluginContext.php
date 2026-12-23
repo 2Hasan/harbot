@@ -79,11 +79,12 @@ final class PluginContext
     }
 
     /**
-     * A setting the owner filled in for this bot. A secret comes back decrypted. The default is used when it is not set.
+     * A setting the owner filled in: this bot's, or the one shared by every bot. A secret comes back decrypted. While
+     * nothing is saved, $default, and then the field's own default.
      */
     public function setting(string $key, mixed $default = null): mixed
     {
-        return app(PluginAssignments::class)->setting($this->bot, $this->slug, $key) ?? $default;
+        return app(PluginSettings::class)->value($this->bot, $this->slug, $key, $default);
     }
 
     /**

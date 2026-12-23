@@ -232,3 +232,41 @@ code, kbd, pre, .font-mono {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* Inline code in a plugin's README: a quiet chip, without the backticks the typography styles add around it. */
+.fi-prose :where(code):not(:where(pre code))::before,
+.fi-prose :where(code):not(:where(pre code))::after {
+    content: none;
+}
+
+.fi-prose :where(code):not(:where(pre code)) {
+    padding: 0.05em 0.35em;
+    border-radius: 3px;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+    font-weight: 400;
+    /* A command or a file name reads left to right, also inside Arabic text: "/ping", not "ping/". */
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
+/* A plugin command on the plugin page, with its description under it. */
+.hb-command {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding-block: 0.25rem;
+}
+
+.hb-command code {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
+/* The description keeps its own word order and lines up with the command, in either panel language. */
+.hb-command span {
+    color: var(--color-gray-500);
+    font-size: 0.8125rem;
+    unicode-bidi: plaintext;
+}

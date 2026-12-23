@@ -10,12 +10,10 @@ use App\Models\Plugin;
 use App\Models\PluginAssignment;
 use App\Plugins\Contracts\HasFreeText;
 use App\Plugins\Contracts\HasLifecycle;
-use App\Plugins\Contracts\HasSettings;
 use App\Telegram\BotCommands;
 use App\Telegram\BotRuntime;
 use App\Telegram\TelegramApi;
 use App\Telegram\TelegramApiException;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -32,9 +30,6 @@ final class PluginAssignments
 
     private const BUILT_IN_COMMANDS = 2;
 
-    /** Settings key that lists which stored keys are encrypted. */
-    private const SECRET_KEYS = '__secret_keys';
-
     private const MAX_PRIORITY = 999;
 
     public function __construct(
@@ -43,6 +38,7 @@ final class PluginAssignments
         private readonly BotCommands $commands,
         private readonly TelegramApi $api,
         private readonly AuditLogger $audit,
+        private readonly PluginSettings $settings,
     ) {}
 
     /**
@@ -53,7 +49,7 @@ final class PluginAssignments
     {
         foreach (Plugin::query()->where('status', 'installed')->get() as $plugin) {
             $manifest = $this->registry->manifest($plugin->slug);
-            $enabled = $manifest?->defaultEnabled === true && $this->missingRequired($plugin->slug, []) === [];
+            $enabled = $manifest?->defaultEnabled === true && $this->settings->missing($plugin, null) === [];
 
             $this->attach($bot, $plugin, $enabled);
         }
@@ -79,10 +75,16 @@ final class PluginAssignments
         $manifest = $this->manifestOf($plugin);
         $assignment = $this->assignmentOf($bot, $plugin);
 
-        $missing = $this->missingRequired($plugin->slug, $this->storedSettings($assignment));
+        // The shared settings are filled on the plugin page, so the message says where to go.
+        $shared = $this->settings->missing($plugin, $assignment, SettingField::SCOPE_PLUGIN);
+        $own = $this->settings->missing($plugin, $assignment, SettingField::SCOPE_BOT);
 
-        if ($missing !== []) {
-            throw PackageException::because('needs_setup', ['fields' => implode(__('app.list_separator'), $missing)]);
+        if ($own !== []) {
+            throw PackageException::because('needs_setup', ['fields' => implode(__('app.list_separator'), $own)]);
+        }
+
+        if ($shared !== []) {
+            throw PackageException::because('needs_shared_setup', ['fields' => implode(__('app.list_separator'), $shared)]);
         }
 
         $this->guardCommandLimit($bot, $manifest);
@@ -105,52 +107,6 @@ final class PluginAssignments
 
         $this->syncCommands($bot);
         $this->audit->record('plugin.disabled', $bot, ['plugin' => $plugin->slug]);
-    }
-
-    /**
-     * Stores the plugin's settings for the bot. A secret is encrypted, and an empty secret keeps the stored value.
-     *
-     * @param  array<string, mixed>  $input
-     */
-    public function saveSettings(Bot $bot, Plugin $plugin, array $input): void
-    {
-        $assignment = $this->assignmentOf($bot, $plugin);
-        $stored = $this->storedSettings($assignment);
-        $secrets = $this->secretKeys($assignment);
-        $values = [];
-
-        foreach ($this->fieldsOf($plugin->slug) as $field) {
-            $key = is_string($field['key'] ?? null) ? $field['key'] : '';
-
-            if ($key === '') {
-                continue;
-            }
-
-            $raw = $input[$key] ?? null;
-
-            if ($this->isSecret($field)) {
-                if (is_string($raw) && $raw !== '') {
-                    $values[$key] = Crypt::encryptString($raw);
-                    $secrets[] = $key;
-                } elseif (array_key_exists($key, $stored)) {
-                    $values[$key] = $stored[$key];
-                    $secrets[] = $key;
-                }
-
-                continue;
-            }
-
-            $values[$key] = $this->castValue($field, $raw);
-        }
-
-        $assignment->update([
-            'settings' => [...$values, self::SECRET_KEYS => array_values(array_unique($secrets))],
-        ]);
-
-        $this->audit->record('plugin.settings_saved', $bot, [
-            'plugin' => $plugin->slug,
-            'keys' => array_keys($values),
-        ]);
     }
 
     /**
@@ -203,47 +159,6 @@ final class PluginAssignments
     }
 
     /**
-     * A stored setting, with a secret decrypted. Null when it is not set.
-     */
-    public function setting(Bot $bot, string $slug, string $key): mixed
-    {
-        $plugin = Plugin::query()->where('slug', $slug)->first();
-
-        if ($plugin === null) {
-            return null;
-        }
-
-        $assignment = PluginAssignment::query()
-            ->where('bot_id', $bot->id)
-            ->where('plugin_id', $plugin->id)
-            ->first();
-
-        if ($assignment === null) {
-            return null;
-        }
-
-        $stored = $this->storedSettings($assignment);
-
-        if (! array_key_exists($key, $stored)) {
-            return null;
-        }
-
-        $value = $stored[$key];
-
-        if (! in_array($key, $this->secretKeys($assignment), true)) {
-            return $value;
-        }
-
-        try {
-            return is_string($value) ? Crypt::decryptString($value) : null;
-        } catch (Throwable) {
-            Log::error('A plugin secret could not be decrypted. The APP_KEY may have changed.', ['plugin' => $slug]);
-
-            return null;
-        }
-    }
-
-    /**
      * Sets the bot's command menu to what its enabled plugins now provide (§4, syncCommands).
      */
     public function syncCommands(Bot $bot): void
@@ -253,54 +168,6 @@ final class PluginAssignments
         } catch (TelegramApiException $e) {
             Log::warning(sprintf('Bot %d could not sync its commands: %s', $bot->id, $e->getMessage()));
         }
-    }
-
-    /**
-     * The settings fields a plugin declares (HasSettings), or none.
-     *
-     * @return list<array<string, mixed>>
-     */
-    public function fieldsOf(string $slug): array
-    {
-        $manifest = $this->registry->manifest($slug);
-
-        if ($manifest === null) {
-            return [];
-        }
-
-        $plugin = $this->registry->instantiate($manifest);
-
-        if (! $plugin instanceof HasSettings) {
-            return [];
-        }
-
-        return array_values(array_filter($plugin->settings(), 'is_array'));
-    }
-
-    /**
-     * The labels of the required settings that have no value yet.
-     *
-     * @param  array<string, mixed>  $stored
-     * @return list<string>
-     */
-    public function missingRequired(string $slug, array $stored): array
-    {
-        $missing = [];
-
-        foreach ($this->fieldsOf($slug) as $field) {
-            if (($field['required'] ?? false) !== true) {
-                continue;
-            }
-
-            $key = is_string($field['key'] ?? null) ? $field['key'] : '';
-            $value = $stored[$key] ?? null;
-
-            if ($value === null || $value === '') {
-                $missing[] = is_string($field['label'] ?? null) ? $field['label'] : $key;
-            }
-        }
-
-        return $missing;
     }
 
     private function attach(Bot $bot, Plugin $plugin, bool $enabled): PluginAssignment
@@ -319,44 +186,6 @@ final class PluginAssignments
     private function manifestOf(Plugin $plugin): PluginManifest
     {
         return $this->registry->manifest($plugin->slug) ?? throw PackageException::because('not_installed');
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function storedSettings(PluginAssignment $assignment): array
-    {
-        return $assignment->settings ?? [];
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function secretKeys(PluginAssignment $assignment): array
-    {
-        $keys = $this->storedSettings($assignment)[self::SECRET_KEYS] ?? [];
-
-        return is_array($keys) ? array_values(array_filter($keys, 'is_string')) : [];
-    }
-
-    /**
-     * @param  array<string, mixed>  $field
-     */
-    private function isSecret(array $field): bool
-    {
-        return ($field['secret'] ?? false) === true;
-    }
-
-    /**
-     * @param  array<string, mixed>  $field
-     */
-    private function castValue(array $field, mixed $raw): mixed
-    {
-        return match ($field['type'] ?? 'text') {
-            'number' => is_numeric($raw) ? 0 + $raw : null,
-            'bool' => filter_var($raw, FILTER_VALIDATE_BOOLEAN),
-            default => is_scalar($raw) ? trim((string) $raw) : '',
-        };
     }
 
     /**

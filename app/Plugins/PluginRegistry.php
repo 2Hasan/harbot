@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Log;
  */
 final class PluginRegistry
 {
-    private const CACHE_KEY = 'plugins.manifests';
+    // Version 2 holds plain arrays. Version 1 held objects, which the cache can no longer read back.
+    private const CACHE_KEY = 'plugins.manifests.v2';
 
     /** Where plugin:build writes its packages. It sits beside the plugins, and it is not one. */
     private const BUILDS_FOLDER = 'builds';
@@ -30,7 +31,14 @@ final class PluginRegistry
      */
     public function manifests(): array
     {
-        return Cache::rememberForever(self::CACHE_KEY, fn (): array => $this->scan());
+        // Plain arrays, not objects: the cache unserializes no PHP classes, so an object would come back broken and stop
+        // every request from booting (config/cache.php, serializable_classes).
+        $cached = Cache::rememberForever(self::CACHE_KEY, fn (): array => array_map(
+            fn (PluginManifest $manifest): array => $manifest->toArray(),
+            $this->scan(),
+        ));
+
+        return array_map(fn (array $data): PluginManifest => PluginManifest::fromArray($data), $cached);
     }
 
     public function manifest(string $slug): ?PluginManifest
